@@ -26,12 +26,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dealfinder.BuildConfig
+import com.dealfinder.R
 import com.dealfinder.ui.theme.DealfinderTheme
 
 /**
@@ -70,8 +73,8 @@ fun WelcomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "DEALFINDER",
-                    color = Color.White.copy(alpha = 0.88f),
+                    text = stringResource(R.string.prof_welcome_brand),
+                    color = colors.onPrimary.copy(alpha = 0.88f),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.6.sp
@@ -79,11 +82,11 @@ fun WelcomeScreen(
                 )
                 Surface(
                     shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.16f)
+                    color = colors.onPrimary.copy(alpha = 0.16f)
                 ) {
                     Text(
-                        text = "1.0",
-                        color = Color.White,
+                        text = stringResource(R.string.prof_welcome_version_badge, BuildConfig.VERSION_NAME),
+                        color = colors.onPrimary,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                     )
@@ -101,28 +104,29 @@ fun WelcomeScreen(
                     modifier = Modifier
                         .size(104.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.16f)),
+                        .background(colors.onPrimary.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "💎",
-                        fontSize = 52.sp
+                        text = stringResource(R.string.prof_welcome_logo_emoji),
+                        fontSize = 52.sp,
+                        modifier = Modifier.clearAndSetSemantics { }
                     )
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "Dealfinder",
-                    color = Color.White,
+                    text = stringResource(R.string.prof_welcome_title),
+                    color = colors.onPrimary,
                     style = MaterialTheme.typography.displaySmall
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "Gute Anbieter. Gute Entscheidungen.",
-                    color = Color.White.copy(alpha = 0.9f),
+                    text = stringResource(R.string.prof_welcome_subtitle),
+                    color = colors.onPrimary.copy(alpha = 0.9f),
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center
                 )
@@ -138,7 +142,7 @@ fun WelcomeScreen(
                     modifier = Modifier.padding(24.dp)
                 ) {
                     Text(
-                        text = "Finde, was zu dir passt.",
+                        text = stringResource(R.string.prof_welcome_cta_headline),
                         style = MaterialTheme.typography.headlineMedium,
                         color = colors.onSurface
                     )
@@ -146,7 +150,7 @@ fun WelcomeScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
-                        text = "Entdecke vertrauenswürdige Dienstleister, vergleiche Angebote und buche deinen Termin direkt.",
+                        text = stringResource(R.string.prof_welcome_cta_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant
                     )
@@ -165,7 +169,7 @@ fun WelcomeScreen(
                         )
                     ) {
                         Text(
-                            text = "Los geht's",
+                            text = stringResource(R.string.prof_welcome_cta_button),
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
@@ -175,7 +179,7 @@ fun WelcomeScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Später entscheiden",
+                            text = stringResource(R.string.prof_welcome_skip_button),
                             style = MaterialTheme.typography.labelLarge
                         )
                     }

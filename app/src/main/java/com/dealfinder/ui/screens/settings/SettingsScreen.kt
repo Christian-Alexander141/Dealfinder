@@ -15,7 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
@@ -27,6 +27,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -34,26 +35,30 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.dealfinder.di.AppModule
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dealfinder.BuildConfig
+import com.dealfinder.R
+import com.dealfinder.viewmodel.SettingsViewModel
 
 /**
  * Einstellungen des Prototyps.
  *
  * Enthält Allgemeines (Über-Seite), Standort- und Datenschutzhinweise sowie den
- * Demo-Bereich zum Zurücksetzen der lokalen Daten.
+ * Demo-Bereich zum Zurücksetzen der lokalen Daten. Der Reset läuft über das
+ * [SettingsViewModel] (Main-Thread-State, IO im ViewModel) inkl. Loading-,
+ * Fehler- und Abschluss-Dialog.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,19 +66,21 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onAbout: () -> Unit
 ) {
-    val scope = rememberCoroutineScope()
-    var showResetDialog by remember { mutableStateOf(false) }
-    var showResetDone by remember { mutableStateOf(false) }
+    val settingsViewModel: SettingsViewModel = viewModel()
+    val resetState by settingsViewModel.resetState.collectAsState()
+
+    var showResetDialog by rememberSaveable { mutableStateOf(false) }
+    val isResetting = resetState is SettingsViewModel.ResetState.Loading
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = "Einstellungen") },
+                title = { Text(text = stringResource(R.string.prof_settings_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Zurück"
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.prof_action_back)
                         )
                     }
                 }
@@ -89,7 +96,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.Top
         ) {
             // --- Allgemein ---
-            SettingsSectionTitle(text = "Allgemein")
+            SettingsSectionTitle(text = stringResource(R.string.prof_settings_section_general))
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
@@ -113,18 +120,18 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Über Dealfinder",
+                            text = stringResource(R.string.prof_settings_about_title),
                             style = MaterialTheme.typography.bodyLarge
                         )
                         Text(
-                            text = "Version, Funktionsweise und Datenschutz im Überblick",
+                            text = stringResource(R.string.prof_settings_about_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
-                        contentDescription = "Öffnen",
+                        contentDescription = stringResource(R.string.prof_action_open),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -133,29 +140,25 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // --- Standort ---
-            SettingsSectionTitle(text = "Standort")
+            SettingsSectionTitle(text = stringResource(R.string.prof_settings_section_location))
             SettingsInfoCard(
                 icon = Icons.Default.LocationOn,
-                text = "Der Standort wird nur auf Anfrage verwendet, wenn du die " +
-                    "Berechtigung erteilst. Eine manuelle Ortseingabe in der Suche " +
-                    "ist immer möglich. Es findet keine Hintergrundortung statt."
+                text = stringResource(R.string.prof_settings_location_info)
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
             // --- Datenschutz ---
-            SettingsSectionTitle(text = "Datenschutz")
+            SettingsSectionTitle(text = stringResource(R.string.prof_settings_section_privacy))
             SettingsInfoCard(
                 icon = Icons.Default.Lock,
-                text = "Dealfinder benötigt keine Konten und keine Passwörter. " +
-                    "Alle Daten werden ausschließlich lokal auf diesem Gerät " +
-                    "gespeichert. Es findet keine Serverkommunikation statt."
+                text = stringResource(R.string.prof_settings_privacy_info)
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
             // --- Demo ---
-            SettingsSectionTitle(text = "Demo")
+            SettingsSectionTitle(text = stringResource(R.string.prof_settings_section_demo))
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
@@ -166,15 +169,26 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Diese App ist ein Prototyp mit fiktiven Demodaten. " +
-                            "Zurücksetzen löscht alle lokalen Daten und lädt die " +
-                            "Demodaten erneut.",
+                        text = stringResource(R.string.prof_settings_demo_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (isResetting) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.prof_settings_resetting),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Spacer(modifier = Modifier.height(12.dp))
                     OutlinedButton(
                         onClick = { showResetDialog = true },
+                        enabled = !isResetting,
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium
                     ) {
@@ -186,7 +200,7 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Demo-Daten zurücksetzen",
+                            text = stringResource(R.string.prof_profile_reset_button),
                             color = MaterialTheme.colorScheme.error
                         )
                     }
@@ -196,7 +210,10 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "Dealfinder 1.0 (MVP-Prototyp)",
+                text = stringResource(
+                    R.string.prof_settings_version_footer,
+                    BuildConfig.VERSION_NAME
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -211,53 +228,58 @@ fun SettingsScreen(
     if (showResetDialog) {
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
-            title = { Text("Demo-Daten zurücksetzen?") },
+            title = { Text(stringResource(R.string.prof_settings_reset_dialog_title)) },
             text = {
-                Text(
-                    "Alle lokalen Daten werden gelöscht und die Demodaten werden " +
-                        "neu geladen. Dieser Schritt kann nicht rückgängig gemacht " +
-                        "werden."
-                )
+                Text(stringResource(R.string.prof_settings_reset_dialog_text))
             },
             confirmButton = {
                 TextButton(
                     onClick = {
                         showResetDialog = false
-                        scope.launch(Dispatchers.IO) {
-                            AppModule.clearAllData()
-                            AppModule.initializeDemoData()
-                            showResetDone = true
-                        }
+                        settingsViewModel.resetDemoData()
                     }
                 ) {
                     Text(
-                        text = "Zurücksetzen",
+                        text = stringResource(R.string.prof_action_confirm_reset),
                         color = MaterialTheme.colorScheme.error
                     )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showResetDialog = false }) {
-                    Text("Abbrechen")
+                    Text(stringResource(R.string.prof_action_cancel))
                 }
             }
         )
     }
 
-    // --- Dialog: Rückmeldung nach dem Zurücksetzen ---
-    if (showResetDone) {
+    // --- Dialog: Abschluss nach dem Zurücksetzen ---
+    if (resetState is SettingsViewModel.ResetState.Done) {
         AlertDialog(
-            onDismissRequest = { showResetDone = false },
-            title = { Text("Demo-Daten zurückgesetzt") },
+            onDismissRequest = { settingsViewModel.consumeResetState() },
+            title = { Text(stringResource(R.string.prof_settings_reset_done_title)) },
             text = {
-                Text(
-                    "Alle lokalen Daten wurden gelöscht und die Demodaten wurden " +
-                        "neu geladen."
-                )
+                Text(stringResource(R.string.prof_settings_reset_done_text))
             },
             confirmButton = {
-                TextButton(onClick = { showResetDone = false }) {
-                    Text("OK")
+                TextButton(onClick = { settingsViewModel.consumeResetState() }) {
+                    Text(stringResource(R.string.prof_action_ok))
+                }
+            }
+        )
+    }
+
+    // --- Dialog: Fehler beim Zurücksetzen ---
+    if (resetState is SettingsViewModel.ResetState.Error) {
+        AlertDialog(
+            onDismissRequest = { settingsViewModel.consumeResetState() },
+            title = { Text(stringResource(R.string.prof_settings_reset_dialog_title)) },
+            text = {
+                Text(stringResource(R.string.prof_settings_reset_error_text))
+            },
+            confirmButton = {
+                TextButton(onClick = { settingsViewModel.consumeResetState() }) {
+                    Text(stringResource(R.string.prof_action_ok))
                 }
             }
         )

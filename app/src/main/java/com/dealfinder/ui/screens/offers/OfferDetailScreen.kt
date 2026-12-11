@@ -14,14 +14,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Store
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,32 +31,34 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dealfinder.R
 import com.dealfinder.data.models.Offer
 import com.dealfinder.data.models.Provider
-import com.dealfinder.di.AppModule
 import com.dealfinder.viewmodel.OfferViewModel
 
 /**
  * Detailansicht eines einzelnen (Demo-)Angebots.
  *
  * Lädt das Angebot über [OfferViewModel.selectOffer], löst den Anbieter über
- * den ProviderRepository auf und erlaubt das Vormerken des Gutscheins
- * (persistiert pro Nutzer in Room).
+ * das ViewModel auf und erlaubt das Vormerken des Gutscheins (persistiert pro
+ * Nutzer in Room). Einmal-Events werden über [OfferViewModel.events] genau
+ * einmal konsumiert.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,39 +69,41 @@ fun OfferDetailScreen(
     onSaveOffer: () -> Unit
 ) {
     val offerViewModel: OfferViewModel = viewModel()
+    val context = LocalContext.current
 
     LaunchedEffect(offerId) {
         offerViewModel.selectOffer(offerId)
     }
 
     val selectedOffer by offerViewModel.selectedOffer.collectAsState()
+    val selectedProvider by offerViewModel.selectedProvider.collectAsState()
     val savedOfferIds by offerViewModel.savedOfferIds.collectAsState()
-    val uiState by offerViewModel.uiState.collectAsState()
+    val savedOffersReady by offerViewModel.savedOffersReady.collectAsState()
+    val loadState by offerViewModel.loadState.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Anbieter zum Angebot nachladen (Repository-Zugriff, kein DAO)
-    var provider by remember { mutableStateOf<Provider?>(null) }
-    LaunchedEffect(selectedOffer?.providerId) {
-        val providerId = selectedOffer?.providerId ?: return@LaunchedEffect
-        provider = AppModule.provideProviderRepository().getProviderById(providerId)
-    }
-
-    // UI-Meldungen zeigen; nach erfolgreicher Vormerkung onSaveOffer() auslösen
-    LaunchedEffect(uiState) {
-        when (val state = uiState) {
-            is OfferViewModel.OfferUiState.Error -> {
-                snackbarHostState.showSnackbar(state.message)
-            }
-            is OfferViewModel.OfferUiState.Success -> {
-                if (state.message == "Gutschein vorgemerkt") {
+    // Einmal-Events exakt einmal konsumieren; kein Retrigger nach Rotation
+    LaunchedEffect(offerViewModel) {
+        offerViewModel.events.collect { event ->
+            when (event) {
+                is OfferViewModel.OfferEvent.Saved -> {
+                    snackbarHostState.showSnackbar(
+                        context.getString(R.string.srch_msg_offer_saved)
+                    )
                     onSaveOffer()
                 }
-                if (state.message != "Angebot geladen") {
-                    snackbarHostState.showSnackbar(state.message)
+                is OfferViewModel.OfferEvent.Removed -> {
+                    snackbarHostState.showSnackbar(
+                        context.getString(R.string.srch_msg_offer_removed)
+                    )
+                }
+                is OfferViewModel.OfferEvent.Loaded,
+                is OfferViewModel.OfferEvent.NotFound -> Unit
+                is OfferViewModel.OfferEvent.Error -> {
+                    snackbarHostState.showSnackbar(context.getString(event.messageRes))
                 }
             }
-            else -> {}
         }
     }
 
@@ -109,12 +111,12 @@ fun OfferDetailScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(text = "Angebot") },
+                title = { Text(text = stringResource(R.string.srch_offer_title_topbar)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Zurück"
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.srch_action_back)
                         )
                     }
                 }
@@ -124,9 +126,9 @@ fun OfferDetailScreen(
         val offer = selectedOffer
 
         if (offer == null) {
-            when {
+            when (loadState) {
                 // --- Fehler beim Laden ---
-                uiState is OfferViewModel.OfferUiState.Error -> {
+                OfferViewModel.OfferLoadState.Error -> {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -136,18 +138,20 @@ fun OfferDetailScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = (uiState as OfferViewModel.OfferUiState.Error).message,
+                            text = stringResource(R.string.srch_error_load_offer),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.error,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = onBack) { Text("Zurück") }
+                        Button(onClick = { offerViewModel.selectOffer(offerId) }) {
+                            Text(stringResource(R.string.srch_action_retry))
+                        }
                     }
                 }
 
                 // --- Angebot nicht gefunden ---
-                uiState is OfferViewModel.OfferUiState.Success -> {
+                OfferViewModel.OfferLoadState.NotFound -> {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -157,12 +161,14 @@ fun OfferDetailScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Dieses Angebot wurde nicht gefunden.",
+                            text = stringResource(R.string.srch_offer_not_found),
                             style = MaterialTheme.typography.bodyLarge,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = onBack) { Text("Zurück") }
+                        Button(onClick = onBack) {
+                            Text(stringResource(R.string.srch_action_back))
+                        }
                     }
                 }
 
@@ -178,7 +184,7 @@ fun OfferDetailScreen(
                         CircularProgressIndicator()
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "Angebot wird geladen …",
+                            text = stringResource(R.string.srch_offer_loading),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -189,8 +195,9 @@ fun OfferDetailScreen(
             // --- Inhalt ---
             OfferDetailContent(
                 offer = offer,
-                provider = provider,
+                provider = selectedProvider,
                 isSaved = offer.id in savedOfferIds,
+                saveEnabled = savedOffersReady,
                 onProviderClick = onProviderClick,
                 onToggleSave = { offerViewModel.toggleSaved(offer) },
                 modifier = Modifier
@@ -206,6 +213,7 @@ private fun OfferDetailContent(
     offer: Offer,
     provider: Provider?,
     isSaved: Boolean,
+    saveEnabled: Boolean,
     onProviderClick: (Long) -> Unit,
     onToggleSave: () -> Unit,
     modifier: Modifier = Modifier
@@ -218,31 +226,40 @@ private fun OfferDetailContent(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.Top
     ) {
-        // --- Chips: Demo-Kennzeichnung + Status ---
+        // --- Chips: Demo-Kennzeichnung + Status (dekorativ) ---
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AssistChip(
-                onClick = {},
-                label = { Text("Demo-Angebot") },
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    labelColor = MaterialTheme.colorScheme.onSecondaryContainer
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer
+            ) {
+                Text(
+                    text = stringResource(R.string.srch_chip_demo_offer),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                 )
-            )
-            AssistChip(
-                onClick = {},
-                label = { Text(if (expired) "Abgelaufen" else "Aktiv") },
-                colors = if (expired) {
-                    AssistChipDefaults.assistChipColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        labelColor = MaterialTheme.colorScheme.onErrorContainer
-                    )
+            }
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = if (expired) {
+                    MaterialTheme.colorScheme.errorContainer
                 } else {
-                    AssistChipDefaults.assistChipColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        labelColor = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
+                    MaterialTheme.colorScheme.tertiaryContainer
                 }
-            )
+            ) {
+                Text(
+                    text = stringResource(
+                        if (expired) R.string.srch_status_expired else R.string.srch_status_active
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (expired) {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    } else {
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -272,7 +289,7 @@ private fun OfferDetailContent(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Rabattwert",
+                    text = stringResource(R.string.srch_discount_value),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
@@ -306,9 +323,9 @@ private fun OfferDetailContent(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = if (expired) {
-                    "Abgelaufen am ${formatGermanDate(offer.validUntil)}"
+                    stringResource(R.string.srch_expired_until_date, formatGermanDate(offer.validUntil))
                 } else {
-                    "Gültig bis ${formatGermanDate(offer.validUntil)}"
+                    stringResource(R.string.srch_valid_until_date, formatGermanDate(offer.validUntil))
                 },
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = FontWeight.SemiBold
@@ -325,7 +342,7 @@ private fun OfferDetailContent(
 
         // --- Beschreibung ---
         Text(
-            text = "Beschreibung",
+            text = stringResource(R.string.srch_description),
             style = MaterialTheme.typography.titleMedium.copy(
                 fontWeight = FontWeight.Bold
             )
@@ -341,7 +358,7 @@ private fun OfferDetailContent(
 
         // --- Einlösebedingungen ---
         Text(
-            text = "Einlösebedingungen",
+            text = stringResource(R.string.srch_conditions),
             style = MaterialTheme.typography.titleMedium.copy(
                 fontWeight = FontWeight.Bold
             )
@@ -356,7 +373,7 @@ private fun OfferDetailContent(
             )
         } else {
             Text(
-                text = "Keine besonderen Einlösebedingungen hinterlegt.",
+                text = stringResource(R.string.srch_conditions_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -366,7 +383,7 @@ private fun OfferDetailContent(
 
         // --- Anbieter (klickbar) ---
         Text(
-            text = "Anbieter",
+            text = stringResource(R.string.srch_provider),
             style = MaterialTheme.typography.titleMedium.copy(
                 fontWeight = FontWeight.Bold
             )
@@ -374,7 +391,7 @@ private fun OfferDetailContent(
         Spacer(modifier = Modifier.height(4.dp))
 
         if (provider != null) {
-            val currentProvider = provider!!
+            val currentProvider = provider
             Card(
                 onClick = { onProviderClick(currentProvider.id) },
                 modifier = Modifier.fillMaxWidth(),
@@ -412,14 +429,14 @@ private fun OfferDetailContent(
                     }
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowRight,
-                        contentDescription = "Anbieterdetails anzeigen",
+                        contentDescription = stringResource(R.string.srch_cd_show_provider_details),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         } else {
             Text(
-                text = "Anbieter wird geladen …",
+                text = stringResource(R.string.srch_provider_loading),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -430,6 +447,7 @@ private fun OfferDetailContent(
         // --- Vormerk-Button ---
         Button(
             onClick = onToggleSave,
+            enabled = saveEnabled,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
@@ -442,7 +460,11 @@ private fun OfferDetailContent(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = if (isSaved) "Vormerkung entfernen" else "Gutschein vormerken",
+                text = if (isSaved) {
+                    stringResource(R.string.srch_action_remove_saved)
+                } else {
+                    stringResource(R.string.srch_action_save_offer)
+                },
                 style = MaterialTheme.typography.labelLarge
             )
         }
@@ -451,8 +473,7 @@ private fun OfferDetailContent(
 
         // --- Demo-Hinweis ---
         Text(
-            text = "Demo-Angebot – kein echter Einlösung/kauf. " +
-                "Das Vormerken speichert den Gutschein nur lokal auf diesem Gerät.",
+            text = stringResource(R.string.srch_offer_demo_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

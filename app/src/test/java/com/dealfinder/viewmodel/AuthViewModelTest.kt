@@ -4,6 +4,7 @@ import com.dealfinder.TestEnv
 import com.dealfinder.awaitValue
 import com.dealfinder.data.models.UserType
 import com.dealfinder.di.AppModule
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -17,6 +18,9 @@ import org.robolectric.annotation.Config
 
 /**
  * Tests für die lokale Demo-Registrierung (keine Passwörter, keine Server).
+ *
+ * Erfolg/Fehler laufen über One-Shot-Events ([AuthViewModel.AuthEvent]),
+ * deshalb wird der Event-Kollektor vor der auslösenden Aktion gestartet.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -42,10 +46,13 @@ class AuthViewModelTest {
 
     @Test
     fun `Registrierung legt Nutzer an und startet eine Sitzung`() = runBlocking {
+        val success = async {
+            viewModel.events.awaitValue { it is AuthViewModel.AuthEvent.RegistrationSuccess }
+                as AuthViewModel.AuthEvent.RegistrationSuccess
+        }
         viewModel.registerUser("Anna Beispiel", "anna@example.de", UserType.PRIVATE)
 
-        val state = viewModel.awaitValue { it is AuthViewModel.AuthUiState.Success }
-        state as AuthViewModel.AuthUiState.Success
+        val state = success.await()
         assertEquals("Anna Beispiel", state.name)
         assertEquals("anna@example.de", state.email)
         assertEquals(UserType.PRIVATE, state.userType)
@@ -62,22 +69,30 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `doppelte Registrierung mit gleicher E-Mail wird abgelehnt`() {
+    fun `doppelte Registrierung mit gleicher E-Mail wird abgelehnt`() = runBlocking {
+        val firstSuccess = async {
+            viewModel.events.awaitValue { it is AuthViewModel.AuthEvent.RegistrationSuccess }
+        }
         viewModel.registerUser("Erster Nutzer", "doppelt@example.de", UserType.COMPANY)
-        viewModel.awaitValue { it is AuthViewModel.AuthUiState.Success }
+        firstSuccess.await()
 
+        val second = async {
+            viewModel.events.awaitValue { it is AuthViewModel.AuthEvent.RegistrationError }
+                as AuthViewModel.AuthEvent.RegistrationError
+        }
         viewModel.registerUser("Zweiter Nutzer", "doppelt@example.de", UserType.PRIVATE)
-        val state = viewModel.awaitValue { it is AuthViewModel.AuthUiState.Error }
-        state as AuthViewModel.AuthUiState.Error
-        assertTrue(state.message.contains("bereits registriert"))
+        val error = second.await()
+        assertEquals(AuthViewModel.AuthError.EMAIL_IN_USE, error.error)
     }
 
     @Test
     fun `Unternehmen wird als Nutzerart gespeichert`() = runBlocking {
+        val success = async {
+            viewModel.events.awaitValue { it is AuthViewModel.AuthEvent.RegistrationSuccess }
+                as AuthViewModel.AuthEvent.RegistrationSuccess
+        }
         viewModel.registerUser("Firma GmbH", "firma@example.de", UserType.COMPANY)
-
-        val state = viewModel.awaitValue { it is AuthViewModel.AuthUiState.Success }
-        state as AuthViewModel.AuthUiState.Success
+        success.await()
 
         val storedType = AppModule.provideAppPreferences().currentUserType
             .awaitValue { it != null }

@@ -11,16 +11,20 @@ import com.dealfinder.data.search.SearchFilters
 import com.dealfinder.data.search.SortOrder
 import com.dealfinder.di.AppModule
 import com.dealfinder.util.GeoDistance
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -98,8 +102,9 @@ class ProviderViewModel : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     /** Kombinierter Suchfilter für die Ergebnisliste. */
+    @OptIn(FlowPreview::class)
     private val filtersFlow: StateFlow<SearchFilters> = combine(
-        _searchQuery,
+        _searchQuery.debounce(300),
         _locationQuery,
         _selectedCategoryId,
         _minRating,
@@ -125,16 +130,20 @@ class ProviderViewModel : ViewModel() {
         filters.copy(userLat = location?.first, userLon = location?.second)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchFilters())
 
+    private val _searchRetry = MutableStateFlow(0)
+
     /**
      * Suchergebnisse: reaktiver Zustand mit gefilterten/sortierten Anbietern,
      * inkl. verifizierter Bewertung, Angebot und Entfernung.
+     * Filterung/Sortierung laufen über [flowOn] außerhalb des Main-Threads.
      */
     val searchState: StateFlow<SearchState> = combine(
         providerRepository.getAllActivePartners(),
         ratingRepository.getAllVerifiedRatings(),
         offerRepository.getAllActiveOffers(),
-        searchFilters
-    ) { providers, ratings, offers, filters ->
+        searchFilters,
+        _searchRetry
+    ) { providers, ratings, offers, filters, _ ->
         // Nur VERIFIZIERTE Testbewertungen fließen in die Gesamtbewertung ein
         val ratingsByProvider = ratings
             .groupBy { it.providerId }
@@ -171,7 +180,12 @@ class ProviderViewModel : ViewModel() {
     }.catch { error ->
         // Fehlerzustand abfangen, damit die UI keinen Absturz sieht
         emit(SearchState(isLoading = false, error = "Fehler bei der Suche: ${error.message}"))
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchState())
+
+    /** Suchversuch erneut anstoßen (z. B. über "Erneut versuchen"). */
+    fun retrySearch() {
+        _searchRetry.value++
+    }
 
     // --- Detailzustand ---
 
@@ -201,8 +215,9 @@ class ProviderViewModel : ViewModel() {
     sealed class ProviderUiState {
         object Idle : ProviderUiState()
         object Loading : ProviderUiState()
-        data class Error(val message: String) : ProviderUiState()
         object Success : ProviderUiState()
+        object NotFound : ProviderUiState()
+        data class Error(val message: String) : ProviderUiState()
     }
 
     // Laufender Job für den Detail-Ladevorgang (wird beim Wechsel des Anbieters abgebrochen)
@@ -283,6 +298,12 @@ class ProviderViewModel : ViewModel() {
         _selectedProviderId.value = providerId
     }
 
+    /** Lädt die Detaildaten erneut (z. B. nach einem Fehler oder Not Found). */
+    fun reloadProvider() {
+        val current = _selectedProviderId.value ?: return
+        loadProviderDetails(current)
+    }
+
     /**
      * Load provider details.
      *
@@ -302,8 +323,12 @@ class ProviderViewModel : ViewModel() {
             _uiState.value = ProviderUiState.Loading
 
             try {
-                // Load provider (one-shot)
-                _selectedProvider.value = providerRepository.getProviderById(providerId)
+                val loadedProvider = providerRepository.getProviderById(providerId)
+                if (loadedProvider == null) {
+                    _uiState.value = ProviderUiState.NotFound
+                    return@launch
+                }
+                _selectedProvider.value = loadedProvider
 
                 // Reactive Daten parallel beobachten
                 launch {

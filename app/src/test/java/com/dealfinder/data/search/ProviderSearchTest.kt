@@ -48,8 +48,8 @@ class ProviderSearchTest {
     fun `nur aktive Dealfinder-Partner werden angezeigt`() {
         val result = ProviderSearch.build(items, SearchFilters())
 
-        assertTrue(result.none { it.provider.id == 4L }) { "Nicht-Partner darf nicht erscheinen" }
-        assertTrue(result.none { it.provider.id == 5L }) { "Inaktiver Anbieter darf nicht erscheinen" }
+        assertTrue("Nicht-Partner darf nicht erscheinen", result.none { it.provider.id == 4L })
+        assertTrue("Inaktiver Anbieter darf nicht erscheinen", result.none { it.provider.id == 5L })
         assertEquals(4, result.size)
     }
 
@@ -91,8 +91,8 @@ class ProviderSearchTest {
         val ids = result.map { it.provider.id }
 
         assertTrue(1L in ids && 3L in ids)
-        assertTrue(2L !in ids) { "4.2 unter Mindestbewertung 4.5" }
-        assertTrue(6L !in ids) { "Anbieter ohne Bewertung fällt bei Mindestbewertung raus" }
+        assertTrue("4.2 unter Mindestbewertung 4.5", 2L !in ids)
+        assertTrue("Anbieter ohne Bewertung fällt bei Mindestbewertung raus", 6L !in ids)
     }
 
     @Test

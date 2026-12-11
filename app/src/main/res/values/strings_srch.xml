@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Allgemein -->
+    <string name="srch_action_back">Zurück</string>
+    <string name="srch_action_retry">Erneut versuchen</string>
+    <string name="srch_action_all">Alle</string>
+    <string name="srch_action_details">Details</string>
+    <string name="srch_error_generic">Etwas ist schiefgelaufen. Bitte erneut versuchen.</string>
+    <string name="srch_status_active">Aktiv</string>
+    <string name="srch_status_expired">Abgelaufen</string>
+
+    <!-- Home -->
+    <string name="srch_brand_name">DEALFINDER</string>
+    <string name="srch_home_tagline">Finden. Vertrauen. Buchen.</string>
+    <string name="srch_home_subtitle">Unabhängig geprüfte Dienstleister in deiner Nähe</string>
+    <string name="srch_label_activity">Aktivität oder Dienstleistung</string>
+    <string name="srch_hint_activity">z. B. Friseur, Restaurant, Yoga</string>
+    <string name="srch_label_location">Standort</string>
+    <string name="srch_hint_location">PLZ oder Stadtteil</string>
+    <string name="srch_action_use_own_location">Eigenen Standort verwenden</string>
+    <string name="srch_location_status_active">Eigener Standort verwendet – Entfernungen werden berechnet.</string>
+    <string name="srch_location_status_failed">Standort konnte nicht ermittelt werden. Bitte manuell eingeben.</string>
+    <string name="srch_location_status_denied">Standortfreigabe abgelehnt – du kannst den Ort weiterhin manuell eingeben.</string>
+    <string name="srch_location_sorting_hint">Eigener Standort aktiv – Ergebnisse werden nach Entfernung sortiert.</string>
+    <string name="srch_action_search_providers">Anbieter suchen</string>
+    <string name="srch_cd_search">Suche</string>
+    <string name="srch_action_my_favorites">Meine Favoriten</string>
+    <string name="srch_favorites_empty">Noch keine Favoriten gespeichert</string>
+    <plurals name="srch_favorites_count">
+        <item quantity="one">%d gespeicherter Anbieter ansehen</item>
+        <item quantity="other">%d gespeicherte Anbieter ansehen</item>
+    </plurals>
+    <string name="srch_section_categories">Kategorien</string>
+    <string name="srch_category_all">Alle</string>
+    <string name="srch_section_recommendations">Empfehlungen</string>
+    <string name="srch_recommendations_loading">Empfehlungen werden geladen …</string>
+    <string name="srch_recommendations_empty">Noch keine Empfehlungen verfügbar.</string>
+    <string name="srch_section_offers">Aktuelle Sonderangebote</string>
+    <string name="srch_offers_empty">Zurzeit keine aktiven Angebote.</string>
+    <string name="srch_offer_discount_valid">Rabatt: %1$s · Gültig bis %2$s</string>
+    <string name="srch_demo_badge">Demo</string>
+    <string name="srch_home_demo_disclaimer">Hinweis: Dies ist ein Prototyp mit vollständig fiktiven Demodaten. Bewertungen, Angebote und Buchungen sind Beispieldaten.</string>
+
+    <!-- Suche -->
+    <string name="srch_search_placeholder">Anbieter oder Dienstleistung suchen</string>
+    <string name="srch_cd_clear">Löschen</string>
+    <string name="srch_cd_filter">Filter</string>
+    <string name="srch_filter_title">Filter &amp; Sortierung</string>
+    <string name="srch_filter_category">Kategorie</string>
+    <string name="srch_filter_min_rating">Mindestbewertung (unabhängig geprüft)</string>
+    <string name="srch_min_rating_value">%1$s+</string>
+    <string name="srch_distance_value">%1$d km</string>
+    <string name="srch_filter_max_distance">Maximale Entfernung</string>
+    <string name="srch_filter_distance_hint">Tipp: Aktiviere auf der Startseite deinen Standort, um nach Entfernung zu filtern.</string>
+    <string name="srch_filter_only_offers">Nur Anbieter mit Sonderangebot</string>
+    <string name="srch_filter_sort">Sortierung</string>
+    <string name="srch_sort_relevance">Empfohlen</string>
+    <string name="srch_sort_rating">Bewertung</string>
+    <string name="srch_sort_distance">Entfernung</string>
+    <string name="srch_sort_name">A–Z</string>
+    <string name="srch_filter_reset">Filter zurücksetzen</string>
+    <string name="srch_results_loading">Wird geladen …</string>
+    <string name="srch_search_running">Suche läuft …</string>
+    <plurals name="srch_results_count">
+        <item quantity="one">%d Anbieter gefunden (nur aktive Dealfinder-Partner)</item>
+        <item quantity="other">%d Anbieter gefunden (nur aktive Dealfinder-Partner)</item>
+    </plurals>
+    <string name="srch_results_empty_title">Keine Anbieter gefunden</string>
+    <string name="srch_results_empty_text">Passe Suchbegriff oder Filter an – es werden ausschließlich aktive Dealfinder-Partner angezeigt.</string>
+    <string name="srch_error_search">Fehler bei der Suche.</string>
+
+    <!-- Angebote -->
+    <string name="srch_offers_title">Angebote</string>
+    <string name="srch_offer_title_topbar">Angebot</string>
+    <string name="srch_offer_not_found">Dieses Angebot wurde nicht gefunden.</string>
+    <string name="srch_offer_loading">Angebot wird geladen …</string>
+    <string name="srch_chip_demo_offer">Demo-Angebot</string>
+    <string name="srch_chip_demo">Demo</string>
+    <string name="srch_discount_value">Rabattwert</string>
+    <string name="srch_valid_until">Gültig bis</string>
+    <string name="srch_valid_until_date">Gültig bis %1$s</string>
+    <string name="srch_expired_until_date">Abgelaufen am %1$s</string>
+    <string name="srch_description">Beschreibung</string>
+    <string name="srch_conditions">Einlösebedingungen</string>
+    <string name="srch_conditions_empty">Keine besonderen Einlösebedingungen hinterlegt.</string>
+    <string name="srch_conditions_prefix">Bedingungen: %1$s</string>
+    <string name="srch_provider">Anbieter</string>
+    <string name="srch_provider_loading">Anbieter wird geladen …</string>
+    <string name="srch_cd_show_provider_details">Anbieterdetails anzeigen</string>
+    <string name="srch_action_remove_saved">Vormerkung entfernen</string>
+    <string name="srch_action_save_offer">Gutschein vormerken</string>
+    <string name="srch_offer_demo_hint">Demo-Angebot – keine echte Einlösung. Das Vormerken speichert den Gutschein nur lokal auf diesem Gerät.</string>
+    <string name="srch_offers_demo_hint">Demo-Angebote – keine echte Einlösung. Alle Rabatte sind fiktive Demodaten.</string>
+    <string name="srch_offers_empty_title">Keine Angebote vorhanden</string>
+    <string name="srch_offers_empty_text">Sobald Anbieter Demo-Angebote hinterlegen, erscheinen sie an dieser Stelle.</string>
+
+    <!-- Meine Gutscheine -->
+    <string name="srch_my_offers_title">Meine Gutscheine</string>
+    <string name="srch_my_offers_empty_title">Noch keine Gutscheine vorgemerkt</string>
+    <string name="srch_my_offers_empty_text">Finde auf der Startseite unter „Alle Angebote“ Demo-Angebote und tippe auf das Lesezeichen – dann tauchen sie hier automatisch auf.</string>
+    <string name="srch_my_offers_demo_hint">Vorgemerkte Demo-Gutscheine – lokal gespeichert, keine echte Einlösung.</string>
+
+    <!-- Vormerken-Feedback -->
+    <string name="srch_msg_offer_saved">Gutschein vorgemerkt</string>
+    <string name="srch_msg_offer_removed">Vormerkung entfernt</string>
+    <string name="srch_error_save_offer">Fehler beim Vormerken. Bitte erneut versuchen.</string>
+    <string name="srch_error_load_offer">Fehler beim Laden des Angebots.</string>
+    <string name="srch_error_load_provider">Anbieter konnte nicht geladen werden.</string>
+    <string name="srch_error_no_user">Bitte lege zuerst ein Benutzerkonto an.</string>
+
+    <!-- Anbieter-Details -->
+    <string name="srch_provider_title_default">Anbieter</string>
+    <string name="srch_provider_not_found">Anbieter nicht gefunden</string>
+    <string name="srch_provider_not_found_text">Dieser Anbieter existiert nicht oder wurde entfernt.</string>
+    <string name="srch_provider_demo_hint">Demo-Prototyp – fiktive Anbieter- und Testdaten.</string>
+    <string name="srch_chip_partner">Dealfinder Partner</string>
+    <string name="srch_rating_title">Unabhängige Bewertung</string>
+    <string name="srch_chip_demo_rating">Demo-Bewertung</string>
+    <string name="srch_rating_out_of">/ 5,0</string>
+    <string name="srch_rating_verified_hint">Unabhängig geprüft – Durchschnitt verifizierter Tests</string>
+    <string name="srch_rating_none">Noch keine verifizierte Bewertung vorhanden.</string>
+    <string name="srch_verification_verified">Status: Unabhängige Prüfung verifiziert</string>
+    <string name="srch_verification_pending">Status: Prüfung ausstehend</string>
+    <string name="srch_verification_rejected">Status: Prüfung abgelehnt</string>
+    <string name="srch_test_date">Testdatum: %1$s</string>
+    <string name="srch_tester_reference">Prüf-Referenz: %1$s</string>
+    <string name="srch_rating_criteria">Geprüfte Kriterien</string>
+    <string name="srch_tester_note">Tester-Notiz: %1$s</string>
+    <string name="srch_ratings_demo_note">Alle Bewertungen dieser App sind ausdrücklich als Demodaten gekennzeichnet.</string>
+    <plurals name="srch_unverified_count">
+        <item quantity="one">%d nicht verifizierter Eintrag wird nicht als unabhängiges Testergebnis angezeigt.</item>
+        <item quantity="other">%d nicht verifizierte Einträge werden nicht als unabhängige Testergebnisse angezeigt.</item>
+    </plurals>
+    <string name="srch_contact_title">Kontakt</string>
+    <string name="srch_contact_none">Keine Kontaktdaten hinterlegt.</string>
+    <string name="srch_error_call">Telefonanruf konnte nicht gestartet werden.</string>
+    <string name="srch_error_email">E-Mail-App konnte nicht geöffnet werden.</string>
+    <string name="srch_error_browser">Website konnte nicht geöffnet werden.</string>
+    <string name="srch_error_navigation">Karten-App konnte nicht geöffnet werden.</string>
+    <string name="srch_services_title">Dienstleistungen</string>
+    <string name="srch_service_duration">%1$d Min.</string>
+    <string name="srch_service_max_participants">max. %1$d Teilnehmer</string>
+    <string name="srch_price_on_request">Preis auf Anfrage</string>
+    <string name="srch_action_book">Buchen</string>
+    <string name="srch_offers_section">Sonderangebote</string>
+    <string name="srch_chip_demo_offers">Demo-Angebote</string>
+    <string name="srch_discount_prefix">Rabatt: %1$s</string>
+    <string name="srch_action_book_appointment">Termin buchen</string>
+    <string name="srch_action_navigate">Navigieren</string>
+    <string name="srch_cd_favorites_add">Zu Favoriten hinzufügen</string>
+    <string name="srch_cd_favorites_remove">Aus Favoriten entfernen</string>
+    <string name="srch_error_load_provider_data">Fehler beim Laden der Anbieterdaten.</string>
+    <string name="srch_error_favorites">Favoriten konnten nicht aktualisiert werden.</string>
+
+    <!-- Anbieterkarte / Kategorie-Chip -->
+    <string name="srch_cd_rating">Bewertung</string>
+    <string name="srch_rating_verified_short">Unabhängig geprüft</string>
+    <string name="srch_cd_favorite_add">Als Favorit hinzufügen</string>
+    <string name="srch_cd_favorite_remove">Aus Favoriten entfernen</string>
+    <string name="srch_sd_favorite_added">Favorit</string>
+    <string name="srch_sd_favorite_not_added">Kein Favorit</string>
+    <string name="srch_onclick_open_provider">Anbieterdetails öffnen</string>
+    <string name="srch_badge_partner">Dealfinder Partner</string>
+    <string name="srch_badge_offer">Sonderangebot</string>
+</resources>

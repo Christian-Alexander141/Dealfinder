@@ -3,15 +3,11 @@ package com.dealfinder.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +27,7 @@ fun CategoryChip(
     categoryName: String,
     icon: String? = null,
     isSelected: Boolean = false,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     AssistChip(
@@ -54,7 +51,8 @@ fun CategoryChip(
                 )
             }
         },
-        modifier = Modifier,
+        modifier = modifier
+            .defaultMinSize(minHeight = 48.dp),
         shape = RoundedCornerShape(12.dp),
         colors = AssistChipDefaults.assistChipColors(
             containerColor = if (isSelected) {
@@ -75,50 +73,6 @@ fun CategoryChip(
             } else {
                 MaterialTheme.colorScheme.outlineVariant
             }
-        )
-    )
-}
-
-/**
- * Rating chip
- */
-@Composable
-fun RatingChip(
-    score: Float,
-    reviewCount: Int = 0
-) {
-    AssistChip(
-        onClick = {},
-        label = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Start
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Star,
-                    contentDescription = "Bewertung",
-                    tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier
-                        .width(14.dp)
-                        .padding(end = 2.dp)
-                )
-                Text(
-                    text = String.format("%.1f", score),
-                    style = MaterialTheme.typography.labelSmall
-                )
-                if (reviewCount > 0) {
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Text(
-                        text = "($reviewCount)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        },
-        colors = AssistChipDefaults.assistChipColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            labelColor = MaterialTheme.colorScheme.onSecondaryContainer
         )
     )
 }

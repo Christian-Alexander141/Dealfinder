@@ -9,26 +9,26 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.EventSeat
-import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,8 +40,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -50,22 +48,29 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dealfinder.R
 import com.dealfinder.data.models.BookingType
-import com.dealfinder.data.models.Service
 import com.dealfinder.ui.theme.DealfinderTheme
+import com.dealfinder.viewmodel.BookingError
+import com.dealfinder.viewmodel.BookingEvent
+import com.dealfinder.viewmodel.BookingUiState
 import com.dealfinder.viewmodel.BookingViewModel
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -75,7 +80,8 @@ import java.util.Locale
  *
  * Der Screen befüllt seine eigene [BookingViewModel]-Instanz aus den Nav-Args
  * und zeigt nach dem Speichern eine große Bestätigungsansicht. Die Buchung ist
- * ausschließlich eine lokale Demo-Buchung.
+ * ausschließlich eine lokale Demo-Buchung. Erfolg und Fehler kommen als
+ * One-Shot-Events aus dem ViewModel.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,73 +97,57 @@ fun BookingConfirmationScreen(
 
     val providerNameState by viewModel.providerName.collectAsState()
     val service by viewModel.service.collectAsState()
+    val serviceMissing by viewModel.serviceMissing.collectAsState()
     val numberOfPeople by viewModel.numberOfPeople.collectAsState()
     val notes by viewModel.notes.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
 
-    var localProviderName by remember { mutableStateOf<String?>(null) }
-    var serviceLoaded by remember { mutableStateOf(false) }
-    var bookingCreatedId by remember { mutableStateOf<Long?>(null) }
-    var demoHintChecked by remember { mutableStateOf(false) }
-    var snackbarMessage by remember { mutableStateOf<String?>(null) }
+    var bookingCreatedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var demoHintChecked by rememberSaveable { mutableStateOf(false) }
+    var errorState by rememberSaveable { mutableStateOf<BookingError?>(null) }
 
     val bookingDate = remember(date) {
         runCatching { LocalDate.parse(date) }.getOrNull()
     }
-
-    val snackbarHostState = remember { SnackbarHostState() }
+    val serviceLoadFailed = serviceMissing && service == null
 
     LaunchedEffect(providerId, serviceId, date, timeSlot) {
         viewModel.selectProvider(providerId)
         viewModel.selectService(serviceId)
         bookingDate?.let { viewModel.selectDate(it) }
         viewModel.selectTimeSlot(timeSlot)
-        localProviderName = viewModel.getProviderName(providerId)
-        withTimeoutOrNull(SERVICE_LOAD_TIMEOUT_MS) {
-            viewModel.service.first { it != null }
-        }
-        serviceLoaded = true
     }
 
-    // Ergebnis der Buchung beobachten
-    LaunchedEffect(uiState) {
-        when (val state = uiState) {
-            is BookingViewModel.BookingUiState.Success -> {
-                if (bookingCreatedId == null) {
-                    bookingCreatedId = state.bookingId
+    // One-Shot-Events aus dem ViewModel
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is BookingEvent.BookingCreated -> {
+                    errorState = null
+                    bookingCreatedId = event.bookingId
                 }
+
+                is BookingEvent.BookingCancelled -> Unit
+
+                is BookingEvent.ShowError -> errorState = event.error
             }
-
-            is BookingViewModel.BookingUiState.Error -> {
-                snackbarMessage = state.message
-            }
-
-            else -> Unit
-        }
-    }
-
-    LaunchedEffect(snackbarMessage) {
-        snackbarMessage?.let { message ->
-            snackbarHostState.showSnackbar(message)
-            snackbarMessage = null
         }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = "Demo-Buchung bestätigen") },
+                title = { Text(text = stringResource(R.string.booking_confirm_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Zurück"
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.booking_action_back)
                         )
                     }
                 }
             )
-        },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+        }
     ) { innerPadding ->
         val createdId = bookingCreatedId
         if (createdId != null) {
@@ -174,7 +164,7 @@ fun BookingConfirmationScreen(
         }
 
         when {
-            !serviceLoaded -> {
+            service == null && !serviceLoadFailed -> {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -185,14 +175,14 @@ fun BookingConfirmationScreen(
                     CircularProgressIndicator()
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Zusammenfassung wird geladen …",
+                        text = stringResource(R.string.booking_confirm_loading),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            service == null || bookingDate == null -> {
+            serviceLoadFailed || bookingDate == null -> {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -209,47 +199,52 @@ fun BookingConfirmationScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = if (service == null) {
-                            "Die Dienstleistung konnte nicht geladen werden."
-                        } else {
-                            "Das ausgewählte Datum ist ungültig."
-                        },
+                        text = stringResource(
+                            if (serviceLoadFailed) {
+                                R.string.booking_error_service_load
+                            } else {
+                                R.string.booking_error_date_invalid
+                            }
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.error
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     TextButton(onClick = onBack) {
-                        Text(text = "Zurück")
+                        Text(text = stringResource(R.string.booking_action_back))
                     }
                 }
             }
 
             else -> {
                 val currentService = service!!
-                val isSubmitting = uiState is BookingViewModel.BookingUiState.Loading
-                val errorMessage = (uiState as? BookingViewModel.BookingUiState.Error)?.message
-                val displayName = providerNameState ?: localProviderName ?: "Anbieter"
+                val isSubmitting = uiState == BookingUiState.Loading
+                val error = errorState
+                val displayName = providerNameState
+                    ?: stringResource(R.string.booking_provider_fallback)
                 val fullFormatter = remember {
                     DateTimeFormatter.ofPattern("EEEE, dd. MMMM yyyy", Locale.GERMAN)
                 }
+                val focusManager = LocalFocusManager.current
 
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
+                        .imePadding()
                         .verticalScroll(rememberScrollState())
                 ) {
                     // --- Kopf ---
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Text(
-                            text = "Schritt 4 von 4",
+                            text = stringResource(R.string.booking_step_of, 4, 4),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Zusammenfassung",
+                            text = stringResource(R.string.booking_confirm_summary),
                             style = MaterialTheme.typography.headlineSmall.copy(
                                 fontWeight = FontWeight.Bold
                             )
@@ -258,6 +253,8 @@ fun BookingConfirmationScreen(
 
                     // --- Demo-Hinweis ---
                     DemoNoticeCard(
+                        badgeText = stringResource(R.string.booking_demo_badge),
+                        text = stringResource(R.string.booking_demo_notice_text),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
@@ -279,29 +276,29 @@ fun BookingConfirmationScreen(
                         Column(modifier = Modifier.padding(16.dp)) {
                             SummaryRow(
                                 icon = Icons.Default.Person,
-                                label = "Anbieter",
+                                label = stringResource(R.string.booking_summary_provider),
                                 value = displayName
                             )
                             SummaryRow(
                                 icon = bookingTypeIcon(currentService.bookingType),
-                                label = "Dienstleistung",
+                                label = stringResource(R.string.booking_summary_service),
                                 value = currentService.name + " · " +
-                                    bookingTypeLabel(currentService.bookingType)
+                                    stringResource(bookingTypeLabelRes(currentService.bookingType))
                             )
                             SummaryRow(
                                 icon = Icons.Default.Event,
-                                label = "Datum",
+                                label = stringResource(R.string.booking_summary_date),
                                 value = bookingDate!!.format(fullFormatter)
                             )
                             SummaryRow(
                                 icon = Icons.Default.AccessTime,
-                                label = "Zeitfenster",
-                                value = "$timeSlot (Demo)"
+                                label = stringResource(R.string.booking_summary_time),
+                                value = stringResource(R.string.booking_time_slot_demo, timeSlot)
                             )
                             if (currentService.price != null) {
                                 SummaryRow(
                                     icon = null,
-                                    label = "Preis",
+                                    label = stringResource(R.string.booking_summary_price),
                                     value = formatEuro(currentService.price!!)
                                 )
                             }
@@ -322,11 +319,13 @@ fun BookingConfirmationScreen(
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
-                                text = when (currentService.bookingType) {
-                                    BookingType.GROUP_BOOKING -> "Teilnehmer"
-                                    BookingType.SEAT_RESERVATION -> "Personen / Sitzplätze"
-                                    BookingType.FIXED_DURATION -> "Personen"
-                                },
+                                text = stringResource(
+                                    when (currentService.bookingType) {
+                                        BookingType.GROUP_BOOKING -> R.string.booking_people_title_group
+                                        BookingType.SEAT_RESERVATION -> R.string.booking_people_title_seat
+                                        BookingType.FIXED_DURATION -> R.string.booking_people_title_fixed
+                                    }
+                                ),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -336,13 +335,14 @@ fun BookingConfirmationScreen(
                             when (currentService.bookingType) {
                                 BookingType.FIXED_DURATION -> {
                                     Text(
-                                        text = "1 Person",
+                                        text = pluralStringResource(
+                                            R.plurals.booking_participants, 1, 1
+                                        ),
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                     Text(
-                                        text = "Termingebunden – dieser Demo-Termin ist für " +
-                                            "genau eine Person gebucht.",
+                                        text = stringResource(R.string.booking_people_fixed_note),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -359,7 +359,9 @@ fun BookingConfirmationScreen(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Remove,
-                                                contentDescription = "Eine Person weniger"
+                                                contentDescription = stringResource(
+                                                    R.string.booking_cd_remove_person
+                                                )
                                             )
                                         }
                                         Text(
@@ -378,20 +380,33 @@ fun BookingConfirmationScreen(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Add,
-                                                contentDescription = "Eine Person mehr"
+                                                contentDescription = stringResource(
+                                                    R.string.booking_cd_add_person
+                                                )
                                             )
                                         }
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            text = if (numberOfPeople == 1) "Person" else "Personen",
+                                            text = pluralStringResource(
+                                                R.plurals.booking_participants,
+                                                numberOfPeople,
+                                                numberOfPeople
+                                            ),
                                             style = MaterialTheme.typography.bodyMedium
                                         )
                                     }
+                                    val maxNote = currentService.maxParticipants
+                                        ?.let {
+                                            pluralStringResource(
+                                                R.plurals.booking_max_participants, it, it
+                                            )
+                                        }
+                                        ?: stringResource(
+                                            R.string.booking_people_max_plain, maxPeople
+                                        )
                                     Text(
-                                        text = (currentService.maxParticipants?.let {
-                                            "Max. $it Teilnehmer."
-                                        } ?: "Max. $maxPeople Personen.")
-                                            + " Personenanzahl und Termin sind Demo-Daten.",
+                                        text = "$maxNote " +
+                                            stringResource(R.string.booking_people_demo_note),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -406,12 +421,14 @@ fun BookingConfirmationScreen(
                     OutlinedTextField(
                         value = notes,
                         onValueChange = { viewModel.updateNotes(it) },
-                        label = { Text("Notiz (optional)") },
-                        placeholder = { Text("Wünsche oder Hinweise zum Termin") },
+                        label = { Text(stringResource(R.string.booking_notes_label)) },
+                        placeholder = { Text(stringResource(R.string.booking_notes_placeholder)) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp),
-                        maxLines = 4
+                        maxLines = 4,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -420,26 +437,30 @@ fun BookingConfirmationScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
+                            .toggleable(
+                                value = demoHintChecked,
+                                role = Role.Checkbox,
+                                onValueChange = { demoHintChecked = it }
+                            )
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Checkbox(
                             checked = demoHintChecked,
-                            onCheckedChange = { demoHintChecked = it }
+                            onCheckedChange = null
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Demo-Buchung – es erfolgt keine echte Reservierung/" +
-                                "Bestätigung durch den Anbieter.",
+                            text = stringResource(R.string.booking_confirm_checkbox),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
-                    if (errorMessage != null) {
+                    if (error != null) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = errorMessage,
+                            text = stringResource(bookingErrorMessageRes(error)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(horizontal = 16.dp)
@@ -451,6 +472,7 @@ fun BookingConfirmationScreen(
                     Button(
                         onClick = {
                             val selectedDate = bookingDate ?: return@Button
+                            errorState = null
                             viewModel.createBooking(
                                 providerId,
                                 serviceId,
@@ -472,13 +494,12 @@ fun BookingConfirmationScreen(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Text(text = "Demo-Buchung bestätigen")
+                            Text(text = stringResource(R.string.booking_action_confirm))
                         }
                     }
 
                     Text(
-                        text = "Hinweis: Diese Buchung wird nur lokal in der App gespeichert " +
-                            "und ist ein Teil des Demos.",
+                        text = stringResource(R.string.booking_confirm_footnote),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
@@ -525,7 +546,7 @@ private fun SuccessView(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "Demo-Buchung gespeichert",
+            text = stringResource(R.string.booking_success_title),
             style = MaterialTheme.typography.headlineSmall.copy(
                 fontWeight = FontWeight.Bold
             ),
@@ -535,7 +556,7 @@ private fun SuccessView(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = "Buchungsnummer: $bookingId",
+            text = stringResource(R.string.booking_success_number, bookingId),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary
         )
@@ -543,8 +564,7 @@ private fun SuccessView(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = "Die Buchung ist nur lokal gespeichert. Es erfolgt keine echte " +
-                "Reservierung oder Bestätigung durch den Anbieter.",
+            text = stringResource(R.string.booking_success_text),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -559,52 +579,13 @@ private fun SuccessView(
                 .height(56.dp),
             shape = MaterialTheme.shapes.medium
         ) {
-            Text(text = "Meine Buchungen")
+            Text(text = stringResource(R.string.booking_action_my_bookings))
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
         TextButton(onClick = onBack) {
-            Text(text = "Zurück")
-        }
-    }
-}
-
-/** Demo-Hinweiskarte mit Badge. */
-@Composable
-private fun DemoNoticeCard(modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer
-        )
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            AssistChip(
-                onClick = {},
-                label = { Text(text = "Demo-Buchung") },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
-                },
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    labelColor = MaterialTheme.colorScheme.onSurface
-                )
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Diese Buchung ist eine Demo-Buchung. Es erfolgt keine echte " +
-                    "Reservierung und keine Bestätigung durch den Anbieter – die " +
-                    "Daten bleiben ausschließlich lokal in der App.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onTertiaryContainer
-            )
+            Text(text = stringResource(R.string.booking_action_back))
         }
     }
 }
@@ -646,27 +627,6 @@ private fun SummaryRow(
         )
     }
 }
-
-/** Eigenes Icon je Buchungsart. */
-private fun bookingTypeIcon(type: BookingType): ImageVector = when (type) {
-    BookingType.FIXED_DURATION -> Icons.Default.AccessTime
-    BookingType.SEAT_RESERVATION -> Icons.Default.EventSeat
-    BookingType.GROUP_BOOKING -> Icons.Default.Group
-}
-
-/** Deutsche Beschriftung der Buchungsart. */
-private fun bookingTypeLabel(type: BookingType): String = when (type) {
-    BookingType.FIXED_DURATION -> "Termin mit fester Dauer"
-    BookingType.SEAT_RESERVATION -> "Sitzplatzreservierung"
-    BookingType.GROUP_BOOKING -> "Gruppenbuchung"
-}
-
-/** Deutsche Preisformatierung: 12.5 -> "12,50 €" */
-private fun formatEuro(value: Double): String =
-    String.format(Locale.GERMAN, "%.2f €", value)
-
-/** Zeitrahmen, bis die Dienstleistung als (nicht) geladen gilt. */
-private const val SERVICE_LOAD_TIMEOUT_MS = 2_000L
 
 @Preview(showBackground = true)
 @Composable

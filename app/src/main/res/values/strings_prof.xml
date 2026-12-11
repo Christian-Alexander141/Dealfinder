@@ -1,0 +1,148 @@
+<resources>
+    <!-- Allgemein -->
+    <string name="prof_action_back">Zurück</string>
+    <string name="prof_action_open">Öffnen</string>
+    <string name="prof_action_cancel">Abbrechen</string>
+    <string name="prof_action_ok">OK</string>
+    <string name="prof_action_confirm_reset">Zurücksetzen</string>
+    <string name="prof_action_logout">Abmelden</string>
+    <string name="prof_action_undo">Rückgängig</string>
+    <string name="prof_error_generic">Etwas ist schiefgelaufen. Bitte versuche es erneut.</string>
+
+    <!-- Welcome -->
+    <string name="prof_welcome_brand">DEALFINDER</string>
+    <string name="prof_welcome_logo_emoji">💎</string>
+    <string name="prof_welcome_version_badge">Version %1$s</string>
+    <string name="prof_welcome_title">Dealfinder</string>
+    <string name="prof_welcome_subtitle">Gute Anbieter. Gute Entscheidungen.</string>
+    <string name="prof_welcome_cta_headline">Finde, was zu dir passt.</string>
+    <string name="prof_welcome_cta_body">Entdecke vertrauenswürdige Dienstleister, vergleiche Angebote und buche deinen Termin direkt.</string>
+    <string name="prof_welcome_cta_button">Los geht\'s</string>
+    <string name="prof_welcome_skip_button">Später entscheiden</string>
+
+    <!-- Nutzertyp-Auswahl -->
+    <string name="prof_usertype_title">Welcher Nutzer bist du?</string>
+    <string name="prof_usertype_subtitle">Bitte wähle aus, ob du eine Privatperson oder ein Unternehmen bist.</string>
+    <string name="prof_usertype_private_title">Privatperson</string>
+    <string name="prof_usertype_private_description">Ich bin eine Privatperson und suche nach Dienstleistern für meine Bedürfnisse.</string>
+    <string name="prof_usertype_private_onclick">Als Privatperson fortfahren</string>
+    <string name="prof_usertype_company_title">Unternehmen</string>
+    <string name="prof_usertype_company_description">Ich bin ein Unternehmen und möchte meine Dienstleistungen anbieten.</string>
+    <string name="prof_usertype_company_onclick">Als Unternehmen fortfahren</string>
+
+    <!-- Registrierung -->
+    <string name="prof_registration_title_private">Benutzer registrieren</string>
+    <string name="prof_registration_title_company">Unternehmen registrieren</string>
+    <string name="prof_registration_subtitle">Bitte fülle die folgenden Felder aus, um ein Konto zu erstellen.</string>
+    <string name="prof_registration_name_label">Name</string>
+    <string name="prof_registration_name_label_company">Name des Unternehmens</string>
+    <string name="prof_registration_name_placeholder">Gib deinen Namen ein</string>
+    <string name="prof_registration_email_label">E-Mail-Adresse</string>
+    <string name="prof_registration_email_placeholder">Deine E-Mail-Adresse</string>
+    <string name="prof_registration_button">Registrieren</string>
+    <string name="prof_registration_hint">Hinweis: Dies ist eine Demo-Registrierung. Keine echte Authentifizierung.</string>
+    <string name="prof_registration_error_name_required">Bitte gib deinen Namen ein</string>
+    <string name="prof_registration_error_email_invalid">Bitte gib eine gültige E-Mail-Adresse ein</string>
+    <string name="prof_registration_error_email_in_use">Diese E-Mail ist bereits registriert</string>
+    <string name="prof_registration_error_generic">Registrierung fehlgeschlagen. Bitte versuche es erneut.</string>
+
+    <!-- Favoriten -->
+    <string name="prof_favorites_title">Meine Favoriten</string>
+    <string name="prof_favorites_empty_title">Noch keine Favoriten</string>
+    <string name="prof_favorites_empty_text">Tippe beim Durchstöbern auf das Herz eines Anbieters – er wird hier gespeichert und bleibt dauerhaft merkbar.</string>
+    <string name="prof_favorites_demo_hint">Bewertungen sind Demo-Bewertungen – keine echten Tests.</string>
+    <string name="prof_favorites_loading">Favoriten werden geladen …</string>
+    <string name="prof_favorites_removed">Aus Favoriten entfernt</string>
+    <string name="prof_favorites_added">Zu Favoriten hinzugefügt</string>
+
+    <!-- Profil -->
+    <string name="prof_profile_title">Profil</string>
+    <string name="prof_profile_edit">Profil bearbeiten</string>
+    <string name="prof_profile_no_name">Kein Name hinterlegt</string>
+    <string name="prof_profile_no_email">Keine E-Mail hinterlegt</string>
+    <string name="prof_profile_no_user_type">Nicht festgelegt</string>
+    <string name="prof_profile_user_type_private">Privatperson</string>
+    <string name="prof_profile_user_type_company">Unternehmen</string>
+    <string name="prof_profile_demo_mode_hint">Kein Nutzer angemeldet – Demo-Modus.</string>
+    <string name="prof_profile_section_overview">Übersicht</string>
+    <string name="prof_profile_menu_favorites">Favoriten</string>
+    <string name="prof_profile_menu_favorites_onclick">Favoriten öffnen</string>
+    <string name="prof_profile_menu_bookings">Meine Buchungen</string>
+    <string name="prof_profile_menu_bookings_onclick">Buchungen öffnen</string>
+    <string name="prof_profile_menu_saved_offers">Vorgemerkte Gutscheine</string>
+    <string name="prof_profile_menu_saved_offers_onclick">Vorgemerkte Gutscheine öffnen</string>
+    <string name="prof_profile_menu_settings">Einstellungen</string>
+    <string name="prof_profile_menu_settings_onclick">Einstellungen öffnen</string>
+    <string name="prof_profile_menu_about">Über Dealfinder</string>
+    <string name="prof_profile_menu_about_onclick">Über Dealfinder öffnen</string>
+    <string name="prof_profile_section_demo">Demo</string>
+    <string name="prof_profile_demo_hint">Diese App arbeitet ausschließlich mit lokalen Demo-Daten. Zurücksetzen löscht alle lokalen Daten (inklusive Vormerkungen und Favoriten) und lädt die Demodaten neu.</string>
+    <string name="prof_profile_reset_button">Demo-Daten zurücksetzen</string>
+    <string name="prof_profile_prototype_hint">Dealfinder ist ein Prototyp – keine echte Buchungs-/Bewertungsplattform. Alle Anbieter, Angebote und Bewertungen sind Demodaten.</string>
+    <string name="prof_profile_reset_dialog_title">Demo-Daten zurücksetzen?</string>
+    <string name="prof_profile_reset_dialog_text">Alle lokalen Daten werden gelöscht und die Demodaten werden neu geladen. Favoriten, Vormerkungen und Buchungen gehen dabei verloren. Dieser Schritt kann nicht rückgängig gemacht werden.</string>
+    <string name="prof_profile_logout_dialog_title">Abmelden?</string>
+    <string name="prof_profile_logout_dialog_text">Du wirst abgemeldet und zurück zum Startbildschirm geführt. Deine lokal gespeicherten Daten bleiben auf diesem Gerät.</string>
+
+    <plurals name="prof_profile_badge_bookings">
+        <item quantity="one">%d Buchung</item>
+        <item quantity="other">%d Buchungen</item>
+    </plurals>
+    <plurals name="prof_profile_badge_saved_offers">
+        <item quantity="one">%d Vormerkung</item>
+        <item quantity="other">%d Vormerkungen</item>
+    </plurals>
+    <plurals name="prof_profile_badge_favorites">
+        <item quantity="one">%d Favorit</item>
+        <item quantity="other">%d Favoriten</item>
+    </plurals>
+
+    <!-- Einstellungen -->
+    <string name="prof_settings_title">Einstellungen</string>
+    <string name="prof_settings_section_general">Allgemein</string>
+    <string name="prof_settings_about_title">Über Dealfinder</string>
+    <string name="prof_settings_about_subtitle">Version, Funktionsweise und Datenschutz im Überblick</string>
+    <string name="prof_settings_section_location">Standort</string>
+    <string name="prof_settings_location_info">Der Standort wird nur auf Anfrage verwendet, wenn du die Berechtigung erteilst. Eine manuelle Ortseingabe in der Suche ist immer möglich. Es findet keine Hintergrundortung statt.</string>
+    <string name="prof_settings_section_privacy">Datenschutz</string>
+    <string name="prof_settings_privacy_info">Dealfinder benötigt keine Konten und keine Passwörter. Alle Daten werden ausschließlich lokal auf diesem Gerät gespeichert. Es findet keine Serverkommunikation statt.</string>
+    <string name="prof_settings_section_demo">Demo</string>
+    <string name="prof_settings_demo_hint">Diese App ist ein Prototyp mit fiktiven Demodaten. Zurücksetzen löscht alle lokalen Daten und lädt die Demodaten erneut.</string>
+    <string name="prof_settings_resetting">Demo-Daten werden zurückgesetzt …</string>
+    <string name="prof_settings_version_footer">Dealfinder %1$s (MVP-Prototyp)</string>
+    <string name="prof_settings_reset_dialog_title">Demo-Daten zurücksetzen?</string>
+    <string name="prof_settings_reset_dialog_text">Alle lokalen Daten werden gelöscht und die Demodaten werden neu geladen. Dieser Schritt kann nicht rückgängig gemacht werden.</string>
+    <string name="prof_settings_reset_done_title">Demo-Daten zurückgesetzt</string>
+    <string name="prof_settings_reset_done_text">Alle lokalen Daten wurden gelöscht und die Demodaten wurden neu geladen.</string>
+    <string name="prof_settings_reset_error_text">Die Demodaten konnten nicht zurückgesetzt werden. Bitte versuche es erneut.</string>
+
+    <!-- Über -->
+    <string name="prof_about_title">Über Dealfinder</string>
+    <string name="prof_about_subtitle">Finden · Vertrauen · Buchen</string>
+    <string name="prof_about_version">Version %1$s (MVP-Prototyp)</string>
+    <string name="prof_about_description">Dealfinder hilft dabei, geprüfte Anbieter und deren Dienstleistungen in der Nähe zu entdecken, unabhängige Bewertungen zu vergleichen und Termine bequem online zu buchen.</string>
+    <string name="prof_about_pillar_find_title">Finden</string>
+    <string name="prof_about_pillar_find_text">Anbieter, Dienstleistungen und passende Kategorien suchen – per Freitext, Kategorie oder manueller Ortseingabe.</string>
+    <string name="prof_about_pillar_trust_title">Vertrauen</string>
+    <string name="prof_about_pillar_trust_text">Unabhängige Bewertungen und Angebote auf einen Blick vergleichen, um eine fundierte Entscheidung zu treffen.</string>
+    <string name="prof_about_pillar_book_title">Buchen</string>
+    <string name="prof_about_pillar_book_text">Verfügbare Termine auswählen und die Buchung in wenigen Schritten abschließen.</string>
+    <string name="prof_about_demo_title">Demo-Hinweis</string>
+    <string name="prof_about_demo_text">Alle Daten dieser App sind fiktiv: Anbieter, Dienstleistungen, Preise und Angebote sind Demodaten. Auch die Bewertungen sind Demo-Bewertungen – die als „unabhängige Tester“ bezeichneten Einträge sind reine Beispieldaten und keine echten Tests.</string>
+    <string name="prof_about_section_tech">Technologie</string>
+    <string name="prof_about_tech_kotlin">Kotlin</string>
+    <string name="prof_about_tech_compose">Jetpack Compose (Material 3)</string>
+    <string name="prof_about_tech_room">Room (lokale Datenbank)</string>
+    <string name="prof_about_tech_mvvm">MVVM-Architektur mit ViewModels und State-Flows</string>
+    <string name="prof_about_section_privacy">Datenschutz</string>
+    <string name="prof_about_privacy_text">Keine Server, keine API-Schlüssel, keine externe Kommunikation – alle Daten bleiben lokal auf dem Gerät. Der Standort wird nur nach ausdrücklicher Berechtigung verwendet.</string>
+    <string name="prof_about_privacy_short">Keine Konten, keine Passwörter, keine Werbung.</string>
+    <string name="prof_about_footer">Kein produktionsreifes Buchungs- oder Bewertungssystem. Dealfinder dient ausschließlich Demonstrationszwecken.</string>
+
+    <!-- Bottom-Navigation -->
+    <string name="prof_nav_home">Home</string>
+    <string name="prof_nav_search">Suche</string>
+    <string name="prof_nav_favorites">Favoriten</string>
+    <string name="prof_nav_bookings">Buchungen</string>
+    <string name="prof_nav_profile">Profil</string>
+</resources>

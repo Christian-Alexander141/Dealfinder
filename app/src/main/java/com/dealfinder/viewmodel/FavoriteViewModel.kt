@@ -2,11 +2,13 @@ package com.dealfinder.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dealfinder.data.models.Category
 import com.dealfinder.data.models.Favorite
 import com.dealfinder.data.models.Provider
 import com.dealfinder.data.search.ProviderSearchItem
 import com.dealfinder.di.AppModule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -16,8 +18,23 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/**
+ * Anzeigepaar aus persistiertem Favorit und Anbieter – sauberes DTO statt
+ * künstlich konstruierten Favorite-Entitäten.
+ */
+data class FavoriteWithProvider(
+    val favoriteId: Long,
+    val provider: Provider
+)
+
+enum class FavoriteError {
+    GENERIC
+}
 
 /**
  * ViewModel for favorites.
@@ -32,6 +49,7 @@ class FavoriteViewModel : ViewModel() {
     private val providerRepository = AppModule.provideProviderRepository()
     private val ratingRepository = AppModule.provideRatingRepository()
     private val offerRepository = AppModule.provideOfferRepository()
+    private val categoryRepository = AppModule.provideCategoryRepository()
     private val appPreferences = AppModule.provideAppPreferences()
 
     /** Favoriten-IDs des Nutzers (reaktiv). */
@@ -52,6 +70,9 @@ class FavoriteViewModel : ViewModel() {
             if (userId == null) flowOf(emptyList()) else favoriteRepository.getFavoritesByUser(userId)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _isLoading = MutableStateFlow(true)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
     /**
      * Favoriten mit Anbieter, verifizierter Gesamtbewertung und Angebotsstatus –
@@ -78,63 +99,84 @@ class FavoriteViewModel : ViewModel() {
                 hasActiveOffer = provider.id in providersWithOffer
             )
         }
+    }
+        .onEach { _isLoading.value = false }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Kategorien der Anbieter (für Beschriftungen der Favoritenliste). */
+    val categories: StateFlow<List<Category>> = categoryRepository.getAllCategories()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Favoriten-Paare (Favorit, Anbieter) – kompatibel zur bisherigen API. */
+    val favoritesWithProviders: StateFlow<List<FavoriteWithProvider>> = combine(
+        allFavorites,
+        providerRepository.getAllActivePartners()
+    ) { favorites, providers ->
+        val providersById = providers.associateBy { it.id }
+        favorites.mapNotNull { favorite ->
+            providersById[favorite.providerId]?.let { FavoriteWithProvider(favorite.id, it) }
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Favoriten-Paare (Favorite, Provider) – kompatibel zur bisherigen API. */
-    val favoritesWithProviders: StateFlow<List<Pair<Favorite, Provider>>> =
-        favoriteItems.map { items ->
-            items.map { item -> Favorite(providerId = item.provider.id, userId = 0) to item.provider }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    private val _events = Channel<FavoriteEvent>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
 
-    // UI State
-    private val _uiState = MutableStateFlow<FavoriteUiState>(FavoriteUiState.Idle)
-    val uiState: StateFlow<FavoriteUiState> = _uiState.asStateFlow()
-
-    sealed class FavoriteUiState {
-        object Idle : FavoriteUiState()
-        object Loading : FavoriteUiState()
-        data class Success(val message: String) : FavoriteUiState()
-        data class Error(val message: String) : FavoriteUiState()
+    sealed class FavoriteEvent {
+        data class Added(val providerId: Long) : FavoriteEvent()
+        data class Removed(val providerId: Long) : FavoriteEvent()
+        data class Error(val error: FavoriteError) : FavoriteEvent()
     }
 
     /**
-     * Add to favorites
+     * Add to favorites (idempotent).
      */
     fun addFavorite(providerId: Long) {
         viewModelScope.launch {
             val userId = appPreferences.currentUserId.first() ?: return@launch
             try {
-                favoriteRepository.addFavorite(userId, providerId)
-                _uiState.value = FavoriteUiState.Success("Zu Favoriten hinzugefügt")
+                if (!favoriteRepository.isFavorite(userId, providerId)) {
+                    favoriteRepository.addFavorite(userId, providerId)
+                }
+                _events.send(FavoriteEvent.Added(providerId))
             } catch (e: Exception) {
-                _uiState.value = FavoriteUiState.Error("Fehler: ${e.message}")
+                _events.send(FavoriteEvent.Error(FavoriteError.GENERIC))
             }
         }
     }
 
     /**
-     * Remove from favorites
+     * Remove from favorites (idempotent).
      */
     fun removeFavorite(providerId: Long) {
         viewModelScope.launch {
             val userId = appPreferences.currentUserId.first() ?: return@launch
             try {
                 favoriteRepository.removeFavorite(userId, providerId)
-                _uiState.value = FavoriteUiState.Success("Aus Favoriten entfernt")
+                _events.send(FavoriteEvent.Removed(providerId))
             } catch (e: Exception) {
-                _uiState.value = FavoriteUiState.Error("Fehler: ${e.message}")
+                _events.send(FavoriteEvent.Error(FavoriteError.GENERIC))
             }
         }
     }
 
     /**
-     * Toggle favorite
+     * Toggle favorite – Entscheidung auf Basis des aktuellen DB-Zustands,
+     * dadurch idempotent.
      */
     fun toggleFavorite(providerId: Long) {
-        if (favoriteIds.value.contains(providerId)) {
-            removeFavorite(providerId)
-        } else {
-            addFavorite(providerId)
+        viewModelScope.launch {
+            val userId = appPreferences.currentUserId.first() ?: return@launch
+            try {
+                if (favoriteRepository.isFavorite(userId, providerId)) {
+                    favoriteRepository.removeFavorite(userId, providerId)
+                    _events.send(FavoriteEvent.Removed(providerId))
+                } else {
+                    favoriteRepository.addFavorite(userId, providerId)
+                    _events.send(FavoriteEvent.Added(providerId))
+                }
+            } catch (e: Exception) {
+                _events.send(FavoriteEvent.Error(FavoriteError.GENERIC))
+            }
         }
     }
 

@@ -9,7 +9,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 
@@ -24,7 +23,12 @@ object TestEnv {
 
     /** Setzt die Testumgebung zurück und lädt die Demodaten. */
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        // Dispatchers.Unconfined statt UnconfinedTestDispatcher: VM-Code nutzt
+        // inzwischen debounce() (Suche). TestDispatcher verwalten eine virtuelle
+        // Zeit, die unter runBlocking nie voranschreitet – delay() würde dann
+        // für immer blockieren. Unconfined führt Launches sofort aus und nutzt
+        // echte Zeit, damit Debounce-Timer regulär ablaufen.
+        Dispatchers.setMain(Dispatchers.Unconfined)
         runBlocking {
             val context = ApplicationProvider.getApplicationContext<Context>()
             AppModule.initialize(context)

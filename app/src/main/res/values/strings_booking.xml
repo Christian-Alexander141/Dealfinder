@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Allgemein -->
+    <string name="booking_action_back">Zurück</string>
+    <string name="booking_action_dismiss">Abbrechen</string>
+    <string name="booking_step_of">Schritt %1$d von %2$d</string>
+    <string name="booking_demo_badge">Demo-Buchung</string>
+    <string name="booking_unknown_provider">Unbekannter Anbieter</string>
+    <string name="booking_service_fallback">Dienstleistung</string>
+
+    <!-- Buchungsart -->
+    <string name="booking_type_fixed_duration">Termin mit fester Dauer</string>
+    <string name="booking_type_seat_reservation">Sitzplatzreservierung</string>
+    <string name="booking_type_group_booking">Gruppenbuchung</string>
+    <string name="booking_type_hint_fixed_duration">Zeitgebundener Termin – die Dauer ist festgelegt.</string>
+    <string name="booking_type_hint_seat_reservation">Reservierter Sitzplatz zur gewählten Zeit.</string>
+    <string name="booking_type_hint_group_booking">Buchung für mehrere Personen in einer Gruppe.</string>
+
+    <!-- Plurale -->
+    <plurals name="booking_participants">
+        <item quantity="one">1 Person</item>
+        <item quantity="other">%d Personen</item>
+    </plurals>
+    <plurals name="booking_max_participants">
+        <item quantity="one">Max. 1 Teilnehmer.</item>
+        <item quantity="other">Max. %d Teilnehmer.</item>
+    </plurals>
+    <plurals name="booking_duration_minutes">
+        <item quantity="one">1 Minute</item>
+        <item quantity="other">%d Minuten</item>
+    </plurals>
+    <string name="booking_duration_unknown">Dauer nicht angegeben</string>
+
+    <!-- Schritt 1: Dienstleistung -->
+    <string name="booking_service_title">Dienstleistung wählen</string>
+    <string name="booking_service_subtitle">Wähle die gewünschte Dienstleistung aus.</string>
+    <string name="booking_service_loading">Dienstleistungen werden geladen …</string>
+    <string name="booking_service_empty">Für diesen Anbieter sind keine Dienstleistungen hinterlegt.</string>
+    <string name="booking_provider_fallback">Anbieter</string>
+    <string name="booking_price_on_request">Preis auf Anfrage</string>
+    <string name="booking_demo_footnote_services">Demo-Prototyp – fiktive Anbieter- und Dienstleistungsdaten.</string>
+
+    <!-- Schritt 2: Datum -->
+    <string name="booking_date_title">Datum wählen</string>
+    <string name="booking_date_info">Wähle ein Datum aus den nächsten %1$d Tagen. Vergangene Tage sind nicht wählbar.</string>
+    <string name="booking_date_preparing">Ausgewählter Termin wird vorbereitet …</string>
+    <string name="booking_selected_date_label">Gewähltes Datum</string>
+    <string name="booking_no_date_selected">Noch kein Datum gewählt</string>
+    <string name="booking_action_continue_time">Weiter zu den Zeitfenstern</string>
+    <string name="booking_demo_footnote_dates">Demo-Prototyp – die Terminvergabe erfolgt über lokale Demodaten.</string>
+
+    <!-- Schritt 3: Zeitfenster -->
+    <string name="booking_time_title">Zeitfenster wählen</string>
+    <string name="booking_invalid_date_title">Ungültiges Datum</string>
+    <string name="booking_invalid_date_message">Das ausgewählte Datum konnte nicht gelesen werden. Bitte gehe zurück und wähle erneut ein Datum.</string>
+    <string name="booking_slots_loading_title">Zeitfenster werden geladen …</string>
+    <string name="booking_slots_loading_text">Die Zeitfenster für den gewählten Tag werden geladen.</string>
+    <string name="booking_slots_empty_title">Keine Zeitfenster verfügbar</string>
+    <string name="booking_slots_empty_text">Für diesen Tag sind keine Zeitfenster mehr verfügbar (vergangener Tag oder Tageszeit bereits vorbei).</string>
+    <string name="booking_slots_available">Verfügbare Zeitfenster</string>
+    <string name="booking_demo_slot_badge">Demo-Zeitfenster</string>
+    <string name="booking_demo_slot_notice">Keine reale Verfügbarkeit – es ist noch kein Anbieter-Kalender angebunden. Die angezeigten Zeiten sind lokale Demo-Zeitfenster und keine verfügbaren Termine.</string>
+    <string name="booking_demo_slot_footnote">Demo – keine reale Verfügbarkeit.</string>
+
+    <!-- Schritt 4: Bestätigung -->
+    <string name="booking_confirm_title">Demo-Buchung bestätigen</string>
+    <string name="booking_confirm_loading">Zusammenfassung wird geladen …</string>
+    <string name="booking_confirm_summary">Zusammenfassung</string>
+    <string name="booking_summary_provider">Anbieter</string>
+    <string name="booking_summary_service">Dienstleistung</string>
+    <string name="booking_summary_date">Datum</string>
+    <string name="booking_summary_time">Zeitfenster</string>
+    <string name="booking_summary_price">Preis</string>
+    <string name="booking_time_slot_demo">%1$s (Demo)</string>
+    <string name="booking_demo_notice_text">Diese Buchung ist eine Demo-Buchung. Es erfolgt keine echte Reservierung und keine Bestätigung durch den Anbieter – die Daten bleiben ausschließlich lokal in der App.</string>
+    <string name="booking_people_title_group">Teilnehmer</string>
+    <string name="booking_people_title_seat">Personen / Sitzplätze</string>
+    <string name="booking_people_title_fixed">Personen</string>
+    <string name="booking_people_fixed_note">Termingebunden – dieser Demo-Termin ist für genau eine Person gebucht.</string>
+    <string name="booking_people_max_plain">Max. %1$d Personen.</string>
+    <string name="booking_people_demo_note">Personenanzahl und Termin sind Demo-Daten.</string>
+    <string name="booking_notes_label">Notiz (optional)</string>
+    <string name="booking_notes_placeholder">Wünsche oder Hinweise zum Termin</string>
+    <string name="booking_confirm_checkbox">Demo-Buchung – es erfolgt keine echte Reservierung/Bestätigung durch den Anbieter.</string>
+    <string name="booking_action_confirm">Demo-Buchung bestätigen</string>
+    <string name="booking_confirm_footnote">Hinweis: Diese Buchung wird nur lokal in der App gespeichert und ist Teil der Demo.</string>
+    <string name="booking_cd_remove_person">Eine Person weniger</string>
+    <string name="booking_cd_add_person">Eine Person mehr</string>
+
+    <!-- Erfolgsansicht -->
+    <string name="booking_success_title">Demo-Buchung gespeichert</string>
+    <string name="booking_success_number">Buchungsnummer: %1$d</string>
+    <string name="booking_success_text">Die Buchung ist nur lokal gespeichert. Es erfolgt keine echte Reservierung oder Bestätigung durch den Anbieter.</string>
+    <string name="booking_action_my_bookings">Meine Buchungen</string>
+
+    <!-- Fehler -->
+    <string name="booking_error_service_load">Die Dienstleistung konnte nicht geladen werden.</string>
+    <string name="booking_error_date_invalid">Das ausgewählte Datum ist ungültig.</string>
+    <string name="booking_error_generic">Bitte gehe zurück und versuche es erneut.</string>
+    <string name="booking_error_not_logged_in">Du bist nicht angemeldet. Bitte melde dich an und versuche es erneut.</string>
+    <string name="booking_error_past_date">Das gewählte Datum liegt in der Vergangenheit. Bitte wähle einen neuen Termin.</string>
+    <string name="booking_error_invalid_time_slot">Das ausgewählte Zeitfenster ist ungültig. Bitte wähle erneut ein Zeitfenster.</string>
+    <string name="booking_error_duplicate">Für diesen Termin existiert bereits eine Buchung.</string>
+    <string name="booking_error_create_failed">Die Buchung konnte nicht erstellt werden. Bitte versuche es erneut.</string>
+    <string name="booking_error_cancel_not_allowed">Diese Buchung kann nicht storniert werden.</string>
+    <string name="booking_error_cancel_failed">Die Buchung konnte nicht storniert werden. Bitte versuche es erneut.</string>
+
+    <!-- Meine Buchungen -->
+    <string name="booking_my_title">Meine Buchungen</string>
+    <string name="booking_my_demo_hint">Alle Buchungen sind Demo-Buchungen – nur lokal gespeichert.</string>
+    <string name="booking_my_filter_upcoming">Kommend (%1$d)</string>
+    <string name="booking_my_filter_past">Vergangen (%1$d)</string>
+    <string name="booking_my_loading">Buchungen werden geladen …</string>
+    <string name="booking_my_empty_upcoming_title">Keine kommenden Buchungen</string>
+    <string name="booking_my_empty_upcoming_text">Sobald du einen Demo-Termin buchst, findest du ihn hier.</string>
+    <string name="booking_my_empty_past_title">Keine vergangenen Buchungen</string>
+    <string name="booking_my_empty_past_text">Abgeschlossene und stornierte Demo-Buchungen erscheinen hier.</string>
+
+    <!-- Details -->
+    <string name="booking_detail_title">Buchungsdetails</string>
+    <string name="booking_detail_loading">Buchung wird geladen …</string>
+    <string name="booking_detail_not_found">Die Buchung wurde nicht gefunden.</string>
+    <string name="booking_detail_label_date">Datum</string>
+    <string name="booking_detail_label_time">Zeitfenster</string>
+    <string name="booking_detail_label_people">Personen</string>
+    <string name="booking_detail_label_provider">Anbieter</string>
+    <string name="booking_detail_label_service">Dienstleistung</string>
+    <string name="booking_detail_label_notes">Notiz</string>
+    <string name="booking_detail_no_service">–</string>
+    <string name="booking_detail_created">Erstellt am %1$s</string>
+    <string name="booking_detail_demo_text">Demo-Buchung – gespeichert nur lokal in dieser App. Es besteht keine echte Reservierung beim Anbieter.</string>
+    <string name="booking_action_rebook">Erneut buchen</string>
+    <string name="booking_detail_cancelled_note">Diese Buchung wurde storniert.</string>
+    <string name="booking_detail_completed_note">Diese Buchung wurde abgeschlossen und kann nicht mehr storniert werden.</string>
+    <string name="booking_detail_past_note">Dieser Termin liegt in der Vergangenheit und kann nicht mehr storniert werden.</string>
+
+    <!-- Storno-Dialog -->
+    <string name="booking_cancel_dialog_title">Buchung stornieren?</string>
+    <string name="booking_cancel_dialog_text">Möchtest du diese Demo-Buchung wirklich stornieren? Die Stornierung wird nur lokal gespeichert und es erfolgt keine Benachrichtigung an den Anbieter.</string>
+    <string name="booking_action_cancel">Stornieren</string>
+
+    <!-- Status -->
+    <string name="booking_status_confirmed">Bestätigt</string>
+    <string name="booking_status_pending">Ausstehend</string>
+    <string name="booking_status_cancelled">Storniert</string>
+    <string name="booking_status_completed">Abgeschlossen</string>
+</resources>

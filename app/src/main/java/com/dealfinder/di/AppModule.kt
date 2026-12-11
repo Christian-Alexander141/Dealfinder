@@ -31,6 +31,7 @@ import com.dealfinder.data.repository.impl.RoomUserRepository
 import com.dealfinder.util.AppPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Simple dependency injection module
@@ -148,8 +149,10 @@ object AppModule {
      * Reset und Seeding sich nicht überlappen.
      */
     suspend fun clearAllData() {
-        com.dealfinder.data.database.DemoDataInitializer.lock.withLock {
-            database?.clearAllTables()
+        withContext(Dispatchers.IO) {
+            com.dealfinder.data.database.DemoDataInitializer.lock.withLock {
+                database?.clearAllTables()
+            }
         }
     }
 }

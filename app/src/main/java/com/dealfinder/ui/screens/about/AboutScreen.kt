@@ -16,14 +16,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,15 +31,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.dealfinder.BuildConfig
+import com.dealfinder.R
 
 /**
  * Über-Seite des Prototyps: App-Identität, die drei Säulen, Demo-Hinweise,
@@ -54,12 +57,12 @@ fun AboutScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = "Über Dealfinder") },
+                title = { Text(text = stringResource(R.string.prof_about_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Zurück"
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.prof_action_back)
                         )
                     }
                 }
@@ -96,7 +99,7 @@ fun AboutScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "Dealfinder",
+                text = stringResource(R.string.prof_about_title),
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.Bold
                 ),
@@ -104,25 +107,34 @@ fun AboutScreen(
             )
 
             Text(
-                text = "Finden · Vertrauen · Buchen",
+                text = stringResource(R.string.prof_about_subtitle),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            AssistChip(
-                onClick = {},
-                label = { Text("Version 1.0 (MVP-Prototyp)") }
-            )
+            // --- Statischer Versionseintrag (kein klickbares Chip) ---
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.prof_about_version,
+                        BuildConfig.VERSION_NAME
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             // --- Beschreibung ---
             Text(
-                text = "Dealfinder hilft dabei, geprüfte Anbieter und deren " +
-                    "Dienstleistungen in der Nähe zu entdecken, unabhängige " +
-                    "Bewertungen zu vergleichen und Termine bequem online zu buchen.",
+                text = stringResource(R.string.prof_about_description),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -133,21 +145,18 @@ fun AboutScreen(
             // --- Drei Säulen ---
             PillarCard(
                 icon = Icons.Default.Search,
-                title = "Finden",
-                text = "Anbieter, Dienstleistungen und passende Kategorien " +
-                    "suchen – per Freitext, Kategorie oder manueller Ortseingabe."
+                title = stringResource(R.string.prof_about_pillar_find_title),
+                text = stringResource(R.string.prof_about_pillar_find_text)
             )
             PillarCard(
                 icon = Icons.Default.Star,
-                title = "Vertrauen",
-                text = "Unabhängige Bewertungen und Angebote auf einen Blick " +
-                    "vergleichen, um eine fundierte Entscheidung zu treffen."
+                title = stringResource(R.string.prof_about_pillar_trust_title),
+                text = stringResource(R.string.prof_about_pillar_trust_text)
             )
             PillarCard(
                 icon = Icons.Default.CalendarMonth,
-                title = "Buchen",
-                text = "Verfügbare Termine auswählen und die Buchung in wenigen " +
-                    "Schritten abschließen."
+                title = stringResource(R.string.prof_about_pillar_book_title),
+                text = stringResource(R.string.prof_about_pillar_book_text)
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -170,7 +179,7 @@ fun AboutScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Demo-Hinweis",
+                            text = stringResource(R.string.prof_about_demo_title),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold
                             ),
@@ -179,11 +188,7 @@ fun AboutScreen(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Alle Daten dieser App sind fiktiv: Anbieter, " +
-                            "Dienstleistungen, Preise und Angebote sind Demodaten. " +
-                            "Auch die Bewertungen sind Demo-Bewertungen – die " +
-                            "als „unabhängige Tester“ bezeichneten Einträge sind " +
-                            "reine Beispieldaten und keine echten Tests.",
+                        text = stringResource(R.string.prof_about_demo_text),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer
                     )
@@ -193,17 +198,17 @@ fun AboutScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // --- Technologie ---
-            SectionCard(title = "Technologie") {
-                BulletPoint("Kotlin")
-                BulletPoint("Jetpack Compose (Material 3)")
-                BulletPoint("Room (lokale Datenbank)")
-                BulletPoint("MVVM-Architektur mit ViewModels und State-Flows")
+            SectionCard(title = stringResource(R.string.prof_about_section_tech)) {
+                BulletPoint(stringResource(R.string.prof_about_tech_kotlin))
+                BulletPoint(stringResource(R.string.prof_about_tech_compose))
+                BulletPoint(stringResource(R.string.prof_about_tech_room))
+                BulletPoint(stringResource(R.string.prof_about_tech_mvvm))
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             // --- Datenschutz ---
-            SectionCard(title = "Datenschutz") {
+            SectionCard(title = stringResource(R.string.prof_about_section_privacy)) {
                 Row(
                     verticalAlignment = Alignment.Top,
                     modifier = Modifier.padding(bottom = 8.dp)
@@ -216,10 +221,7 @@ fun AboutScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Keine Server, keine API-Schlüssel, keine externe " +
-                            "Kommunikation – alle Daten bleiben lokal auf dem Gerät. " +
-                            "Der Standort wird nur nach ausdrücklicher Berechtigung " +
-                            "verwendet.",
+                        text = stringResource(R.string.prof_about_privacy_text),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -235,7 +237,7 @@ fun AboutScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Keine Konten, keine Passwörter, keine Werbung.",
+                        text = stringResource(R.string.prof_about_privacy_short),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -246,8 +248,7 @@ fun AboutScreen(
 
             // --- Abschluss-Hinweis ---
             Text(
-                text = "Kein produktionsreifes Buchungs- oder Bewertungssystem. " +
-                    "Dealfinder dient ausschließlich Demonstrationszwecken.",
+                text = stringResource(R.string.prof_about_footer),
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.SemiBold
                 ),

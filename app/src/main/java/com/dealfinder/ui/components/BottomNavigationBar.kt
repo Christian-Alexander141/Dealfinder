@@ -1,8 +1,11 @@
 package com.dealfinder.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.material.icons.Icons
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
@@ -17,17 +20,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import com.dealfinder.R
 import com.dealfinder.navigation.NavRoutes
 
 /**
@@ -40,69 +45,65 @@ fun BottomNavigationBar(
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-    
-    // Bottom navigation items
-    val items = listOf(
-        BottomNavItem(
-            route = NavRoutes.HOME,
-            label = "Home",
-            selectedIcon = Icons.Filled.Home,
-            unselectedIcon = Icons.Outlined.Home
-        ),
-        BottomNavItem(
-            route = NavRoutes.SEARCH,
-            label = "Suche",
-            selectedIcon = Icons.Filled.Search,
-            unselectedIcon = Icons.Outlined.Search
-        ),
-        BottomNavItem(
-            route = NavRoutes.FAVORITES,
-            label = "Favoriten",
-            selectedIcon = Icons.Filled.Favorite,
-            unselectedIcon = Icons.Outlined.FavoriteBorder
-        ),
-        BottomNavItem(
-            route = NavRoutes.BOOKINGS,
-            label = "Buchungen",
-            selectedIcon = Icons.Filled.CalendarMonth,
-            unselectedIcon = Icons.Outlined.DateRange
-        ),
-        BottomNavItem(
-            route = NavRoutes.PROFILE,
-            label = "Profil",
-            selectedIcon = Icons.Filled.Person,
-            unselectedIcon = Icons.Outlined.PersonOutline
+
+    val items = remember {
+        listOf(
+            BottomNavItem(
+                route = NavRoutes.HOME,
+                labelRes = R.string.prof_nav_home,
+                selectedIcon = Icons.Filled.Home,
+                unselectedIcon = Icons.Outlined.Home
+            ),
+            BottomNavItem(
+                route = NavRoutes.SEARCH,
+                labelRes = R.string.prof_nav_search,
+                selectedIcon = Icons.Filled.Search,
+                unselectedIcon = Icons.Outlined.Search
+            ),
+            BottomNavItem(
+                route = NavRoutes.FAVORITES,
+                labelRes = R.string.prof_nav_favorites,
+                selectedIcon = Icons.Filled.Favorite,
+                unselectedIcon = Icons.Outlined.FavoriteBorder
+            ),
+            BottomNavItem(
+                route = NavRoutes.BOOKINGS,
+                labelRes = R.string.prof_nav_bookings,
+                selectedIcon = Icons.Filled.CalendarMonth,
+                unselectedIcon = Icons.Outlined.DateRange
+            ),
+            BottomNavItem(
+                route = NavRoutes.PROFILE,
+                labelRes = R.string.prof_nav_profile,
+                selectedIcon = Icons.Filled.Person,
+                unselectedIcon = Icons.Outlined.PersonOutline
+            )
         )
-    )
-    
-    // Only show bottom bar for bottom navigation routes
-    val bottomBarRoutes = listOf(
-        NavRoutes.HOME,
-        NavRoutes.SEARCH,
-        NavRoutes.FAVORITES,
-        NavRoutes.BOOKINGS,
-        NavRoutes.PROFILE
-    )
-    
-    // "search?query={query}" ist ebenfalls die Such-Tab-Destination
-    val onBottomRoute = bottomBarRoutes.any { route ->
-        currentDestination?.route == route || currentDestination?.route?.startsWith("$route?") == true
     }
 
-    if (onBottomRoute) {
-        NavigationBar(
-            modifier = modifier
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-                .clip(RoundedCornerShape(24.dp)),
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 6.dp
-        ) {
+    // Selection über die Ziel-Hierarchy: Match auf die exakte Route oder das
+    // Route-Muster mit Query-Parametern (z. B. "search?query={query}") statt
+    // globalem String-startsWith.
+    fun NavDestination?.matchesRoute(route: String): Boolean {
+        if (this == null) return false
+        return hierarchy.any { destination ->
+            destination.route == route ||
+                destination.route?.startsWith("$route?") == true
+        }
+    }
+
+    val onBottomRoute = items.any { currentDestination.matchesRoute(it.route) }
+
+    AnimatedVisibility(
+        visible = onBottomRoute,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut(),
+        modifier = modifier
+    ) {
+        NavigationBar {
             items.forEach { item ->
-                val destinationRoute = currentDestination?.route
-                val isSelected = destinationRoute == item.route ||
-                    destinationRoute?.startsWith("${item.route}?") == true
-                
+                val isSelected = currentDestination.matchesRoute(item.route)
+
                 NavigationBarItem(
                     selected = isSelected,
                     onClick = {
@@ -123,17 +124,17 @@ fun BottomNavigationBar(
                     icon = {
                         Icon(
                             imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
-                            contentDescription = item.label
+                            contentDescription = null
                         )
                     },
                     label = {
                         Text(
-                            text = item.label,
+                            text = stringResource(item.labelRes),
                             style = MaterialTheme.typography.labelSmall
                         )
                     },
                     alwaysShowLabel = false,
-                    colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                    colors = NavigationBarItemDefaults.colors(
                         indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                         selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -151,7 +152,7 @@ fun BottomNavigationBar(
  */
 data class BottomNavItem(
     val route: String,
-    val label: String,
+    val labelRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 )

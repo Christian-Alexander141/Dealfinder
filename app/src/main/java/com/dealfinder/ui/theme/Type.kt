@@ -9,6 +9,20 @@ import androidx.compose.ui.unit.sp
 private val AppFont = FontFamily.Default
 
 val Typography = Typography(
+    displayLarge = TextStyle(
+        fontFamily = AppFont,
+        fontWeight = FontWeight.Bold,
+        fontSize = 57.sp,
+        lineHeight = 64.sp,
+        letterSpacing = (-0.25).sp
+    ),
+    displayMedium = TextStyle(
+        fontFamily = AppFont,
+        fontWeight = FontWeight.Bold,
+        fontSize = 45.sp,
+        lineHeight = 52.sp,
+        letterSpacing = 0.sp
+    ),
     displaySmall = TextStyle(
         fontFamily = AppFont,
         fontWeight = FontWeight.Bold,
@@ -41,6 +55,13 @@ val Typography = Typography(
         fontSize = 16.sp,
         lineHeight = 22.sp
     ),
+    titleSmall = TextStyle(
+        fontFamily = AppFont,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        letterSpacing = 0.1.sp
+    ),
     bodyLarge = TextStyle(
         fontFamily = AppFont,
         fontWeight = FontWeight.Normal,
@@ -71,7 +92,7 @@ val Typography = Typography(
     labelSmall = TextStyle(
         fontFamily = AppFont,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         lineHeight = 16.sp,
         letterSpacing = 0.3.sp
     )

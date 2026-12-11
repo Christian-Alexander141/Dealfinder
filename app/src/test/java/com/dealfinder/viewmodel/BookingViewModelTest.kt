@@ -4,6 +4,7 @@ import com.dealfinder.TestEnv
 import com.dealfinder.awaitValue
 import com.dealfinder.data.models.BookingStatus
 import com.dealfinder.di.AppModule
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -20,6 +21,12 @@ import java.util.Locale
 
 /**
  * Tests für den Buchungsprozess: Zeitfenster, Eingaben, Persistenz, Stornierung.
+ *
+ * Erfolg/Fehler laufen seit der Umstellung über One-Shot-Events
+ * ([BookingEvent]); [BookingViewModel.uiState] trägt nur noch den
+ * Ladezustand einer Aktion. Event-Kollektoren werden deshalb vor der
+ * auslösenden Aktion gestartet, da Channel-Events nur einmal zugestellt
+ * werden.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -79,14 +86,15 @@ class BookingViewModelTest {
         assertEquals(null, viewModel.selectedTimeSlot.value)
         assertEquals(1, viewModel.numberOfPeople.value)
         assertEquals("", viewModel.notes.value)
-        assertTrue(viewModel.uiState.value is BookingViewModel.BookingUiState.Idle)
+        assertTrue(viewModel.uiState.value is BookingUiState.Idle)
     }
 
     @Test
     fun `Dienstleistungen eines Anbieters werden geladen`() {
         viewModel.selectProvider(1L)
-        val services = viewModel.services.awaitValue { it.isNotEmpty() }
-        assertTrue(services.all { it.providerId == 1L })
+        val state = viewModel.servicesState
+            .awaitValue { it is ServicesUiState.Content && it.services.isNotEmpty() }
+        assertTrue((state as ServicesUiState.Content).services.all { it.providerId == 1L })
     }
 
     @Test
@@ -95,7 +103,7 @@ class BookingViewModelTest {
         viewModel.selectService(1L)
         viewModel.selectDate(futureDate)
 
-        val slots = viewModel.availableTimeSlots.awaitValue { it.isNotEmpty() }
+        val slots = timeSlotsAwaitContent()
 
         assertTrue("Format der Fenster", slots.all { it.matches(slotFormat) })
         assertTrue("Beginn um 09:00", slots.first().startsWith("09:00"))
@@ -114,7 +122,7 @@ class BookingViewModelTest {
         viewModel.selectService(1L)
         viewModel.selectDate(futureDate)
 
-        val slots = viewModel.availableTimeSlots.awaitValue { it.isNotEmpty() }
+        val slots = timeSlotsAwaitContent()
         val start = slots.first().substringBefore(" - ")
         val end = slots.first().substringAfter("- ")
         assertEquals("09:00", start)
@@ -123,16 +131,17 @@ class BookingViewModelTest {
 
     @Test
     fun `Buchung wird erstellt und bleibt nach Neustart erhalten`() = runBlocking {
+        val created = async {
+            viewModel.events.awaitValue { it is BookingEvent.BookingCreated }
+                as BookingEvent.BookingCreated
+        }
         viewModel.createBooking(
             providerId = 1L,
             serviceId = 1L,
             date = futureDate,
             timeSlot = "09:00 - 10:00"
         )
-
-        val state = viewModel.awaitValue { it is BookingViewModel.BookingUiState.Success }
-        state as BookingViewModel.BookingUiState.Success
-        val bookingId = state.bookingId
+        val bookingId = created.await().bookingId
         assertTrue(bookingId > 0)
 
         // Sofort in der Datenbank
@@ -146,27 +155,38 @@ class BookingViewModelTest {
 
         // "Neustart": frische ViewModel-Instanz lädt dieselben Daten
         val restarted = BookingViewModel()
+        restarted.loadMyBookings()
         val bookings = restarted.myBookings.awaitValue { it.isNotEmpty() }
-        assertTrue(bookings.any { it.id == bookingId })
+        assertTrue(bookings.any { it.booking.id == bookingId })
     }
 
     @Test
     fun `kommende und vergangene Buchungen werden getrennt`() = runBlocking {
+        val created = async {
+            viewModel.events.awaitValue { it is BookingEvent.BookingCreated }
+        }
         viewModel.createBooking(1L, 1L, LocalDate.now().plusDays(3), "10:00 - 11:00")
-        viewModel.awaitValue { it is BookingViewModel.BookingUiState.Success }
+        created.await()
 
         val upcoming = viewModel.upcomingBookings.awaitValue { it.isNotEmpty() }
         assertEquals(1, upcoming.size)
-        assertEquals(BookingStatus.CONFIRMED, upcoming.first().status)
+        assertEquals(BookingStatus.CONFIRMED, upcoming.first().booking.status)
     }
 
     @Test
-    fun `Buchung kann storniert werden`() = runBlocking {
+    fun `Buchung kann storniert werden`() = runBlocking<Unit> {
+        val created = async {
+            viewModel.events.awaitValue { it is BookingEvent.BookingCreated }
+                as BookingEvent.BookingCreated
+        }
         viewModel.createBooking(1L, 1L, futureDate, "11:00 - 12:00")
-        val state = viewModel.awaitValue { it is BookingViewModel.BookingUiState.Success }
-        val bookingId = (state as BookingViewModel.BookingUiState.Success).bookingId
+        val bookingId = created.await().bookingId
 
+        val cancelled = async {
+            viewModel.events.awaitValue { it is BookingEvent.BookingCancelled }
+        }
         viewModel.cancelBooking(bookingId)
+        cancelled.await()
 
         val repo = AppModule.provideBookingRepository()
         val deadline = System.currentTimeMillis() + 5_000
@@ -180,5 +200,12 @@ class BookingViewModelTest {
 
         // Stornierte Buchung erscheint nicht mehr unter "kommend"
         viewModel.upcomingBookings.awaitValue { it.isEmpty() }
+    }
+
+    /** Wartet auf nicht-leere, generierte Zeitfenster. */
+    private fun timeSlotsAwaitContent(): List<String> {
+        val state = viewModel.timeSlotsState
+            .awaitValue { it is TimeSlotsUiState.Content && it.timeSlots.isNotEmpty() }
+        return (state as TimeSlotsUiState.Content).timeSlots
     }
 }

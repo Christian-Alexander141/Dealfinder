@@ -14,16 +14,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Store
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -44,21 +42,27 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dealfinder.R
 import com.dealfinder.data.models.Booking
 import com.dealfinder.data.models.BookingStatus
 import com.dealfinder.ui.theme.DealfinderTheme
+import com.dealfinder.viewmodel.BookingError
+import com.dealfinder.viewmodel.BookingEvent
 import com.dealfinder.viewmodel.BookingViewModel
+import com.dealfinder.viewmodel.CancelState
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -68,7 +72,8 @@ import java.util.Locale
  * Detailansicht einer (Demo-)Buchung mit Stornierungs- und Wiederbuchungs-Aktion.
  *
  * Die Anzeige wird suspend aus der lokalen DB geladen (kein DB-Zugriff im
- * Composable selbst, sondern über die ViewModel-API).
+ * Composable selbst, sondern über die ViewModel-API). Die Stornierung läuft
+ * über einen dedizierten Event-Kanal – Navigation erst nach bestätigtem Erfolg.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,11 +92,11 @@ fun BookingDetailScreen(
     var notFound by remember { mutableStateOf(false) }
     var reloadKey by remember { mutableIntStateOf(0) }
 
-    var showCancelDialog by remember { mutableStateOf(false) }
-    var cancelRequested by remember { mutableStateOf(false) }
-    var cancelError by remember { mutableStateOf<String?>(null) }
+    var showCancelDialog by rememberSaveable { mutableStateOf(false) }
+    var cancelError by rememberSaveable { mutableStateOf<BookingError?>(null) }
 
-    val uiState by viewModel.uiState.collectAsState()
+    val cancelState by viewModel.cancelState.collectAsState()
+    val isCancelling = cancelState == CancelState.Running
 
     LaunchedEffect(bookingId, reloadKey) {
         loaded = false
@@ -108,21 +113,18 @@ fun BookingDetailScreen(
     }
 
     // Stornierung beobachten: erst weiter navigieren, wenn sie gespeichert ist.
-    LaunchedEffect(cancelRequested, uiState) {
-        if (!cancelRequested) return@LaunchedEffect
-        when (val state = uiState) {
-            is BookingViewModel.BookingUiState.Success -> {
-                cancelRequested = false
-                reloadKey++
-                onCancelBooking()
-            }
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is BookingEvent.BookingCancelled -> {
+                    reloadKey++
+                    onCancelBooking()
+                }
 
-            is BookingViewModel.BookingUiState.Error -> {
-                cancelRequested = false
-                cancelError = state.message
-            }
+                is BookingEvent.ShowError -> cancelError = event.error
 
-            else -> Unit
+                is BookingEvent.BookingCreated -> Unit
+            }
         }
     }
 
@@ -130,13 +132,9 @@ fun BookingDetailScreen(
     if (showCancelDialog) {
         AlertDialog(
             onDismissRequest = { showCancelDialog = false },
-            title = { Text(text = "Buchung stornieren?") },
+            title = { Text(text = stringResource(R.string.booking_cancel_dialog_title)) },
             text = {
-                Text(
-                    text = "Möchten Sie diese Demo-Buchung wirklich stornieren? " +
-                        "Die Stornierung wird nur lokal gespeichert und es erfolgt " +
-                        "keine Benachrichtigung an den Anbieter."
-                )
+                Text(text = stringResource(R.string.booking_cancel_dialog_text))
             },
             confirmButton = {
                 TextButton(
@@ -144,18 +142,17 @@ fun BookingDetailScreen(
                         showCancelDialog = false
                         cancelError = null
                         viewModel.cancelBooking(bookingId)
-                        cancelRequested = true
                     }
                 ) {
                     Text(
-                        text = "Stornieren",
+                        text = stringResource(R.string.booking_action_cancel),
                         color = MaterialTheme.colorScheme.error
                     )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showCancelDialog = false }) {
-                    Text(text = "Abbrechen")
+                    Text(text = stringResource(R.string.booking_action_dismiss))
                 }
             }
         )
@@ -164,12 +161,12 @@ fun BookingDetailScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = "Buchungsdetails") },
+                title = { Text(text = stringResource(R.string.booking_detail_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Zurück"
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.booking_action_back)
                         )
                     }
                 }
@@ -188,7 +185,7 @@ fun BookingDetailScreen(
                     CircularProgressIndicator()
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Buchung wird geladen …",
+                        text = stringResource(R.string.booking_detail_loading),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -212,21 +209,24 @@ fun BookingDetailScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Die Buchung wurde nicht gefunden.",
+                        text = stringResource(R.string.booking_detail_not_found),
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     TextButton(onClick = onBack) {
-                        Text(text = "Zurück")
+                        Text(text = stringResource(R.string.booking_action_back))
                     }
                 }
             }
 
             else -> {
                 val current = booking!!
-                val canCancel = current.status != BookingStatus.CANCELLED &&
-                    current.status != BookingStatus.COMPLETED
+                val isCancelled = current.status == BookingStatus.CANCELLED
+                val isCompleted = current.status == BookingStatus.COMPLETED
+                val isInFuture = current.bookingDate.isAfter(Instant.now())
+                val canCancel = !isCancelled && !isCompleted && isInFuture
+                val cancelErrorText = cancelError?.let { stringResource(bookingErrorMessageRes(it)) }
 
                 Column(
                     modifier = Modifier
@@ -237,23 +237,25 @@ fun BookingDetailScreen(
                     // --- Statuskopf ---
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            StatusChip(
+                            BookingStatusChip(
                                 status = current.status,
                                 modifier = Modifier.weight(1f)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            DemoBadge()
+                            BookingDemoBadge()
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = serviceName ?: "Dienstleistung",
+                            text = serviceName
+                                ?: stringResource(R.string.booking_service_fallback),
                             style = MaterialTheme.typography.headlineSmall.copy(
                                 fontWeight = FontWeight.Bold
                             )
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = providerName ?: "Unbekannter Anbieter",
+                            text = providerName
+                                ?: stringResource(R.string.booking_unknown_provider),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -273,38 +275,42 @@ fun BookingDetailScreen(
                         Column(modifier = Modifier.padding(16.dp)) {
                             DetailRow(
                                 icon = Icons.Default.CalendarMonth,
-                                label = "Datum",
+                                label = stringResource(R.string.booking_detail_label_date),
                                 value = current.bookingDate.toGermanDate()
                             )
                             DetailRow(
                                 icon = Icons.Default.AccessTime,
-                                label = "Zeitfenster",
-                                value = "${current.timeSlot} (Demo)"
+                                label = stringResource(R.string.booking_detail_label_time),
+                                value = stringResource(
+                                    R.string.booking_time_slot_demo, current.timeSlot
+                                )
                             )
                             DetailRow(
                                 icon = Icons.Default.Person,
-                                label = "Personen",
-                                value = if (current.numberOfPeople == 1) {
-                                    "1 Person"
-                                } else {
-                                    "${current.numberOfPeople} Personen"
-                                }
+                                label = stringResource(R.string.booking_detail_label_people),
+                                value = pluralStringResource(
+                                    R.plurals.booking_participants,
+                                    current.numberOfPeople,
+                                    current.numberOfPeople
+                                )
                             )
                             DetailRow(
                                 icon = Icons.Default.Store,
-                                label = "Anbieter",
-                                value = providerName ?: "Unbekannter Anbieter"
+                                label = stringResource(R.string.booking_detail_label_provider),
+                                value = providerName
+                                    ?: stringResource(R.string.booking_unknown_provider)
                             )
                             DetailRow(
                                 icon = null,
-                                label = "Dienstleistung",
-                                value = serviceName ?: "–"
+                                label = stringResource(R.string.booking_detail_label_service),
+                                value = serviceName
+                                    ?: stringResource(R.string.booking_detail_no_service)
                             )
 
                             if (!current.notes.isNullOrBlank()) {
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                                 Text(
-                                    text = "Notiz",
+                                    text = stringResource(R.string.booking_detail_label_notes),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -317,7 +323,10 @@ fun BookingDetailScreen(
 
                             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                             Text(
-                                text = "Erstellt am ${current.createdAt.toGermanDateTime()}",
+                                text = stringResource(
+                                    R.string.booking_detail_created,
+                                    current.createdAt.toGermanDateTime()
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -327,8 +336,7 @@ fun BookingDetailScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Demo-Buchung – gespeichert nur lokal in dieser App. " +
-                            "Es besteht keine echte Reservierung beim Anbieter.",
+                        text = stringResource(R.string.booking_detail_demo_text),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
@@ -337,10 +345,10 @@ fun BookingDetailScreen(
                         textAlign = TextAlign.Center
                     )
 
-                    if (cancelError != null) {
+                    if (cancelErrorText != null) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = cancelError ?: "",
+                            text = cancelErrorText,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(horizontal = 16.dp),
@@ -361,10 +369,10 @@ fun BookingDetailScreen(
                             OutlinedButton(
                                 onClick = { showCancelDialog = true },
                                 modifier = Modifier.weight(1f),
-                                enabled = uiState !is BookingViewModel.BookingUiState.Loading
+                                enabled = !isCancelling
                             ) {
                                 Text(
-                                    text = "Stornieren",
+                                    text = stringResource(R.string.booking_action_cancel),
                                     color = MaterialTheme.colorScheme.error
                                 )
                             }
@@ -380,23 +388,20 @@ fun BookingDetailScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(text = "Erneut buchen")
+                            Text(text = stringResource(R.string.booking_action_rebook))
                         }
                     }
 
                     if (!canCancel) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = when (current.status) {
-                                BookingStatus.CANCELLED ->
-                                    "Diese Buchung wurde storniert."
-
-                                BookingStatus.COMPLETED ->
-                                    "Diese Buchung wurde abgeschlossen und kann nicht " +
-                                        "mehr storniert werden."
-
-                                else -> ""
-                            },
+                            text = stringResource(
+                                when {
+                                    isCancelled -> R.string.booking_detail_cancelled_note
+                                    isCompleted -> R.string.booking_detail_completed_note
+                                    else -> R.string.booking_detail_past_note
+                                }
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
@@ -411,63 +416,6 @@ fun BookingDetailScreen(
             }
         }
     }
-}
-
-/** Status-Chip mit deutscher Beschriftung und passenden Farben. */
-@Composable
-private fun StatusChip(status: BookingStatus, modifier: Modifier = Modifier) {
-    val label: String
-    val container: Color
-    val onContainer: Color
-
-    when (status) {
-        BookingStatus.CONFIRMED -> {
-            label = "Bestätigt"
-            container = MaterialTheme.colorScheme.primaryContainer
-            onContainer = MaterialTheme.colorScheme.onPrimaryContainer
-        }
-
-        BookingStatus.PENDING -> {
-            label = "Ausstehend"
-            container = MaterialTheme.colorScheme.surfaceVariant
-            onContainer = MaterialTheme.colorScheme.onSurfaceVariant
-        }
-
-        BookingStatus.CANCELLED -> {
-            label = "Storniert"
-            container = MaterialTheme.colorScheme.errorContainer
-            onContainer = MaterialTheme.colorScheme.onErrorContainer
-        }
-
-        BookingStatus.COMPLETED -> {
-            label = "Abgeschlossen"
-            container = MaterialTheme.colorScheme.tertiaryContainer
-            onContainer = MaterialTheme.colorScheme.onTertiaryContainer
-        }
-    }
-
-    AssistChip(
-        onClick = {},
-        label = { Text(text = label) },
-        modifier = modifier,
-        colors = AssistChipDefaults.assistChipColors(
-            containerColor = container,
-            labelColor = onContainer
-        )
-    )
-}
-
-/** Kleines „Demo-Buchung"-Badge. */
-@Composable
-private fun DemoBadge() {
-    AssistChip(
-        onClick = {},
-        label = { Text(text = "Demo-Buchung") },
-        colors = AssistChipDefaults.assistChipColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            labelColor = MaterialTheme.colorScheme.onTertiaryContainer
-        )
-    )
 }
 
 /** Zeile einer Detailtabelle. */
@@ -508,12 +456,12 @@ private fun DetailRow(
     }
 }
 
-/** Datum deutsch: „Mittwoch, 11. November 2026" */
+/** Datum deutsch: „Mittwoch, 11. November 2026“ */
 private fun Instant.toGermanDate(): String =
     atZone(ZoneId.systemDefault())
         .format(DateTimeFormatter.ofPattern("EEEE, dd. MMMM yyyy", Locale.GERMAN))
 
-/** Erstellungsdatum deutsch: „11.11.2026, 14:30" */
+/** Erstellungsdatum deutsch: „11.11.2026, 14:30“ */
 private fun Instant.toGermanDateTime(): String =
     atZone(ZoneId.systemDefault())
         .format(DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm", Locale.GERMAN))

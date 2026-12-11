@@ -14,10 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.EventSeat
-import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Card
@@ -35,25 +32,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.dealfinder.data.models.BookingType
+import com.dealfinder.R
 import com.dealfinder.data.models.Service
 import com.dealfinder.ui.theme.DealfinderTheme
 import com.dealfinder.viewmodel.BookingViewModel
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
-import java.util.Locale
+import com.dealfinder.viewmodel.ServicesUiState
 
 /**
  * Schritt 1 des Buchungsflusses: Auswahl einer Dienstleistung des Anbieters.
@@ -70,35 +63,22 @@ fun BookingServiceSelectionScreen(
 ) {
     val viewModel: BookingViewModel = viewModel()
 
-    val services by viewModel.services.collectAsState()
-    val providerNameState by viewModel.providerName.collectAsState()
-
-    var localProviderName by remember { mutableStateOf<String?>(null) }
-    var servicesLoaded by remember { mutableStateOf(false) }
+    val servicesState by viewModel.servicesState.collectAsState()
+    val providerName by viewModel.providerName.collectAsState()
 
     LaunchedEffect(providerId) {
         viewModel.selectProvider(providerId)
-        // Fallback, solange der StateFlow providerName nicht befüllt ist
-        localProviderName = viewModel.getProviderName(providerId)
-        // Room-Flow meldet sich asynchron – bei leerer Liste endet das Warten
-        // nach kurzer Zeit im Leerzustand.
-        withTimeoutOrNull(SERVICES_LOAD_TIMEOUT_MS) {
-            viewModel.services.first { it.isNotEmpty() }
-        }
-        servicesLoaded = true
     }
-
-    val displayName = providerNameState ?: localProviderName
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = "Dienstleistung wählen") },
+                title = { Text(text = stringResource(R.string.booking_service_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Zurück"
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.booking_action_back)
                         )
                     }
                 }
@@ -113,61 +93,62 @@ fun BookingServiceSelectionScreen(
             // --- Kopfbereich ---
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(
-                    text = "Schritt 1 von 4",
+                    text = stringResource(R.string.booking_step_of, 1, 4),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = displayName ?: "Anbieter",
+                    text = providerName ?: stringResource(R.string.booking_provider_fallback),
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.Bold
                     )
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Wählen Sie die gewünschte Dienstleistung aus.",
+                    text = stringResource(R.string.booking_service_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            when {
-                !servicesLoaded -> {
-                    LoadingState(text = "Dienstleistungen werden geladen …")
-                }
-
-                services.isEmpty() -> {
-                    EmptyState(
-                        text = "Für diesen Anbieter sind keine Dienstleistungen hinterlegt.",
-                        onBack = onBack
+            when (val state = servicesState) {
+                is ServicesUiState.Loading -> {
+                    LoadingState(
+                        text = stringResource(R.string.booking_service_loading)
                     )
                 }
 
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        items(services, key = { it.id }) { service ->
-                            ServiceCard(
-                                service = service,
-                                onClick = { onServiceSelected(service.id) }
-                            )
-                        }
-                        item {
-                            Text(
-                                text = "Demo-Prototyp – fiktive Anbieter- und Dienstleistungsdaten.",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                textAlign = TextAlign.Center
-                            )
+                is ServicesUiState.Content ->
+                    if (state.services.isEmpty()) {
+                        EmptyState(
+                            text = stringResource(R.string.booking_service_empty),
+                            onBack = onBack
+                        )
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            items(state.services, key = { it.id }) { service ->
+                                ServiceCard(
+                                    service = service,
+                                    onClick = { onServiceSelected(service.id) }
+                                )
+                            }
+                            item {
+                                Text(
+                                    text = stringResource(R.string.booking_demo_footnote_services),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
-                }
             }
         }
     }
@@ -203,7 +184,8 @@ private fun ServiceCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = service.price?.let { formatEuro(it) } ?: "Preis auf Anfrage",
+                    text = service.price?.let { formatEuro(it) }
+                        ?: stringResource(R.string.booking_price_on_request),
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold
                     ),
@@ -223,6 +205,11 @@ private fun ServiceCard(
             Spacer(modifier = Modifier.height(12.dp))
 
             // Buchungsart mit eigenem Icon und Erklärtext
+            val typeHint = stringResource(bookingTypeHintRes(service.bookingType))
+            val maxText = service.maxParticipants?.let {
+                pluralStringResource(R.plurals.booking_max_participants, it, it)
+            }
+
             Row(verticalAlignment = Alignment.Top) {
                 Icon(
                     imageVector = bookingTypeIcon(service.bookingType),
@@ -233,13 +220,12 @@ private fun ServiceCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = bookingTypeLabel(service.bookingType),
+                        text = stringResource(bookingTypeLabelRes(service.bookingType)),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = bookingTypeHint(service.bookingType) +
-                            (service.maxParticipants?.let { " Max. $it Teilnehmer." } ?: ""),
+                        text = listOfNotNull(typeHint, maxText).joinToString(" "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -257,8 +243,9 @@ private fun ServiceCard(
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = service.durationMinutes?.let { "$it Min." }
-                        ?: "Dauer nicht angegeben",
+                    text = service.durationMinutes
+                        ?.let { pluralStringResource(R.plurals.booking_duration_minutes, it, it) }
+                        ?: stringResource(R.string.booking_duration_unknown),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -310,38 +297,10 @@ private fun EmptyState(text: String, onBack: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(16.dp))
         TextButton(onClick = onBack) {
-            Text(text = "Zurück")
+            Text(text = stringResource(R.string.booking_action_back))
         }
     }
 }
-
-/** Eigenes Icon je Buchungsart. */
-private fun bookingTypeIcon(type: BookingType): ImageVector = when (type) {
-    BookingType.FIXED_DURATION -> Icons.Default.AccessTime
-    BookingType.SEAT_RESERVATION -> Icons.Default.EventSeat
-    BookingType.GROUP_BOOKING -> Icons.Default.Group
-}
-
-/** Deutsche Beschriftung der Buchungsart. */
-private fun bookingTypeLabel(type: BookingType): String = when (type) {
-    BookingType.FIXED_DURATION -> "Termin mit fester Dauer"
-    BookingType.SEAT_RESERVATION -> "Sitzplatzreservierung"
-    BookingType.GROUP_BOOKING -> "Gruppenbuchung"
-}
-
-/** Kurzer Erklärtext zur Buchungsart. */
-private fun bookingTypeHint(type: BookingType): String = when (type) {
-    BookingType.FIXED_DURATION -> "Zeitgebundener Termin – die Dauer ist festgelegt."
-    BookingType.SEAT_RESERVATION -> "Reservierter Sitzplatz zur gewählten Zeit."
-    BookingType.GROUP_BOOKING -> "Buchung für mehrere Personen in einer Gruppe."
-}
-
-/** Deutsche Preisformatierung: 12.5 -> "12,50 €" */
-private fun formatEuro(value: Double): String =
-    String.format(Locale.GERMAN, "%.2f €", value)
-
-/** Zeitrahmen, bis eine (möglicherweise leere) Service-Liste als geladen gilt. */
-private const val SERVICES_LOAD_TIMEOUT_MS = 2_000L
 
 @Preview(showBackground = true)
 @Composable

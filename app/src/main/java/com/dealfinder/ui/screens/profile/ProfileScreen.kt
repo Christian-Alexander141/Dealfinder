@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,24 +43,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dealfinder.R
 import com.dealfinder.data.models.UserType
-import com.dealfinder.di.AppModule
-import com.dealfinder.viewmodel.OfferViewModel
+import com.dealfinder.viewmodel.ProfileViewModel
 
 /**
  * Profilbereich des Prototyps.
  *
- * Zeigt die lokalen Nutzerdaten (DataStore-Flows), die Menüpunkte der App
- * sowie den Demo-Bereich zum Zurücksetzen der Demodaten und zum Abmelden.
+ * Zeigt die lokalen Nutzerdaten (DataStore), nutzergefilterte Badge-Zähler
+ * (Buchungen, Vormerkungen) über das [ProfileViewModel] sowie die Menüpunkte
+ * der App und den Demo-Bereich zum Zurücksetzen der Demodaten und zum Abmelden.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,24 +78,16 @@ fun ProfileScreen(
     onLogout: () -> Unit,
     onResetDemoData: () -> Unit
 ) {
-    val appPreferences = AppModule.provideAppPreferences()
-    val offerViewModel: OfferViewModel = viewModel()
+    val profileViewModel: ProfileViewModel = viewModel()
+    val uiState by profileViewModel.uiState.collectAsState()
 
-    val currentUserId by appPreferences.currentUserId.collectAsState(initial = null)
-    val userName by appPreferences.currentUserName.collectAsState(initial = null)
-    val userEmail by appPreferences.currentUserEmail.collectAsState(initial = null)
-    val userType by appPreferences.currentUserType.collectAsState(initial = null)
-
-    val savedOffers by offerViewModel.mySavedOffers.collectAsState()
-    val savedOfferCount = savedOffers.size
-
-    var showResetDialog by remember { mutableStateOf(false) }
-    var showLogoutDialog by remember { mutableStateOf(false) }
+    var showResetDialog by rememberSaveable { mutableStateOf(false) }
+    var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = "Profil") }
+                title = { Text(text = stringResource(R.string.prof_profile_title)) }
             )
         }
     ) { innerPadding ->
@@ -124,7 +121,7 @@ fun ProfileScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = initialsOf(userName),
+                            text = initialsOf(uiState.userName),
                             style = MaterialTheme.typography.headlineSmall.copy(
                                 fontWeight = FontWeight.Bold
                             ),
@@ -135,7 +132,8 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = userName ?: "Kein Name hinterlegt",
+                        text = uiState.userName
+                            ?: stringResource(R.string.prof_profile_no_name),
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold
                         ),
@@ -143,7 +141,8 @@ fun ProfileScreen(
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = userEmail ?: "Keine E-Mail hinterlegt",
+                        text = uiState.userEmail
+                            ?: stringResource(R.string.prof_profile_no_email),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
@@ -151,7 +150,7 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = userTypeLabel(userType),
+                        text = userTypeLabel(uiState.userType),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
@@ -159,12 +158,12 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     TextButton(onClick = onEditProfile) {
-                        Text("Profil bearbeiten")
+                        Text(stringResource(R.string.prof_profile_edit))
                     }
 
-                    if (currentUserId == null) {
+                    if (uiState.currentUserId == null) {
                         Text(
-                            text = "Kein Nutzer angemeldet – Demo-Modus.",
+                            text = stringResource(R.string.prof_profile_demo_mode_hint),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
@@ -176,7 +175,7 @@ fun ProfileScreen(
 
             // --- Menü ---
             Text(
-                text = "Übersicht",
+                text = stringResource(R.string.prof_profile_section_overview),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Bold
                 ),
@@ -194,7 +193,8 @@ fun ProfileScreen(
                 Column {
                     ProfileMenuRow(
                         icon = Icons.Default.Favorite,
-                        label = "Favoriten",
+                        label = stringResource(R.string.prof_profile_menu_favorites),
+                        onClickLabel = stringResource(R.string.prof_profile_menu_favorites_onclick),
                         onClick = onViewFavorites
                     )
                     HorizontalDivider(
@@ -203,7 +203,18 @@ fun ProfileScreen(
                     )
                     ProfileMenuRow(
                         icon = Icons.Default.CalendarMonth,
-                        label = "Meine Buchungen",
+                        label = stringResource(R.string.prof_profile_menu_bookings),
+                        onClickLabel = stringResource(R.string.prof_profile_menu_bookings_onclick),
+                        // Während des Ladens keinen irreführenden 0-Stand zeigen
+                        badge = if (!uiState.isLoading) {
+                            pluralStringResource(
+                                R.plurals.prof_profile_badge_bookings,
+                                uiState.bookingCount,
+                                uiState.bookingCount
+                            )
+                        } else {
+                            null
+                        },
                         onClick = onViewBookings
                     )
                     HorizontalDivider(
@@ -212,8 +223,17 @@ fun ProfileScreen(
                     )
                     ProfileMenuRow(
                         icon = Icons.Default.Bookmark,
-                        label = "Vorgemerkte Gutscheine",
-                        badge = savedOfferCount.toString(),
+                        label = stringResource(R.string.prof_profile_menu_saved_offers),
+                        onClickLabel = stringResource(R.string.prof_profile_menu_saved_offers_onclick),
+                        badge = if (!uiState.isLoading) {
+                            pluralStringResource(
+                                R.plurals.prof_profile_badge_saved_offers,
+                                uiState.savedOfferCount,
+                                uiState.savedOfferCount
+                            )
+                        } else {
+                            null
+                        },
                         onClick = onViewMyOffers
                     )
                     HorizontalDivider(
@@ -222,7 +242,8 @@ fun ProfileScreen(
                     )
                     ProfileMenuRow(
                         icon = Icons.Default.Settings,
-                        label = "Einstellungen",
+                        label = stringResource(R.string.prof_profile_menu_settings),
+                        onClickLabel = stringResource(R.string.prof_profile_menu_settings_onclick),
                         onClick = onSettings
                     )
                     HorizontalDivider(
@@ -231,7 +252,8 @@ fun ProfileScreen(
                     )
                     ProfileMenuRow(
                         icon = Icons.Default.Info,
-                        label = "Über Dealfinder",
+                        label = stringResource(R.string.prof_profile_menu_about),
+                        onClickLabel = stringResource(R.string.prof_profile_menu_about_onclick),
                         onClick = onAbout
                     )
                 }
@@ -241,7 +263,7 @@ fun ProfileScreen(
 
             // --- Demo-Bereich ---
             Text(
-                text = "Demo",
+                text = stringResource(R.string.prof_profile_section_demo),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Bold
                 ),
@@ -258,9 +280,7 @@ fun ProfileScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Diese App arbeitet ausschließlich mit lokalen Demo-Daten. " +
-                            "Zurücksetzen löscht alle lokalen Daten (inklusive Vormerkungen " +
-                            "und Favoriten) und lädt die Demodaten neu.",
+                        text = stringResource(R.string.prof_profile_demo_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -280,7 +300,7 @@ fun ProfileScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Demo-Daten zurücksetzen",
+                            text = stringResource(R.string.prof_profile_reset_button),
                             color = MaterialTheme.colorScheme.error
                         )
                     }
@@ -298,7 +318,7 @@ fun ProfileScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Abmelden")
+                        Text(stringResource(R.string.prof_action_logout))
                     }
                 }
             }
@@ -307,8 +327,7 @@ fun ProfileScreen(
 
             // --- Prototyp-Hinweis ---
             Text(
-                text = "Dealfinder ist ein Prototyp – keine echte Buchungs-/Bewertungsplattform. " +
-                    "Alle Anbieter, Angebote und Bewertungen sind Demodaten.",
+                text = stringResource(R.string.prof_profile_prototype_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -323,14 +342,9 @@ fun ProfileScreen(
     if (showResetDialog) {
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
-            title = { Text("Demo-Daten zurücksetzen?") },
+            title = { Text(stringResource(R.string.prof_profile_reset_dialog_title)) },
             text = {
-                Text(
-                    "Alle lokalen Daten werden gelöscht und die Demodaten werden " +
-                        "neu geladen. Favoriten, Vormerkungen und Buchungen gehen " +
-                        "dabei verloren. Dieser Schritt kann nicht rückgängig " +
-                        "gemacht werden."
-                )
+                Text(stringResource(R.string.prof_profile_reset_dialog_text))
             },
             confirmButton = {
                 TextButton(
@@ -340,14 +354,14 @@ fun ProfileScreen(
                     }
                 ) {
                     Text(
-                        text = "Zurücksetzen",
+                        text = stringResource(R.string.prof_action_confirm_reset),
                         color = MaterialTheme.colorScheme.error
                     )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showResetDialog = false }) {
-                    Text("Abbrechen")
+                    Text(stringResource(R.string.prof_action_cancel))
                 }
             }
         )
@@ -357,12 +371,9 @@ fun ProfileScreen(
     if (showLogoutDialog) {
         AlertDialog(
             onDismissRequest = { showLogoutDialog = false },
-            title = { Text("Abmelden?") },
+            title = { Text(stringResource(R.string.prof_profile_logout_dialog_title)) },
             text = {
-                Text(
-                    "Du wirst abgemeldet und zurück zum Startbildschirm geführt. " +
-                        "Deine lokal gespeicherten Daten bleiben auf diesem Gerät."
-                )
+                Text(stringResource(R.string.prof_profile_logout_dialog_text))
             },
             confirmButton = {
                 TextButton(
@@ -371,12 +382,12 @@ fun ProfileScreen(
                         onLogout()
                     }
                 ) {
-                    Text("Abmelden")
+                    Text(stringResource(R.string.prof_action_logout))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showLogoutDialog = false }) {
-                    Text("Abbrechen")
+                    Text(stringResource(R.string.prof_action_cancel))
                 }
             }
         )
@@ -388,13 +399,18 @@ fun ProfileScreen(
 private fun ProfileMenuRow(
     icon: ImageVector,
     label: String,
+    onClickLabel: String,
     badge: String? = null,
     onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .heightIn(min = 48.dp)
+            .clickable(
+                onClickLabel = onClickLabel,
+                role = Role.Button
+            ) { onClick() }
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -447,8 +463,9 @@ private fun initialsOf(name: String?): String {
 }
 
 /** Deutsche Bezeichnung der Nutzerart. */
+@Composable
 private fun userTypeLabel(userType: UserType?): String = when (userType) {
-    UserType.PRIVATE -> "Privatperson"
-    UserType.COMPANY -> "Unternehmen"
-    null -> "Nicht festgelegt"
+    UserType.PRIVATE -> stringResource(R.string.prof_profile_user_type_private)
+    UserType.COMPANY -> stringResource(R.string.prof_profile_user_type_company)
+    null -> stringResource(R.string.prof_profile_no_user_type)
 }

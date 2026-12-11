@@ -20,8 +20,6 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,32 +37,35 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.dealfinder.data.models.Booking
-import com.dealfinder.viewmodel.BookingDisplayItem
-import com.dealfinder.data.models.BookingStatus
+import com.dealfinder.R
+import com.dealfinder.ui.screens.booking.BookingDemoBadge
+import com.dealfinder.ui.screens.booking.BookingStatusChip
 import com.dealfinder.ui.theme.DealfinderTheme
+import com.dealfinder.viewmodel.BookingDisplayItem
 import com.dealfinder.viewmodel.BookingViewModel
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * Übersicht der eigenen Buchungen mit „Kommend"/„Vergangen"-Filter.
+ * Übersicht der eigenen Buchungen mit „Kommend“/„Vergangen“-Filter.
  *
- * Die Listen aus dem ViewModel enthalten rohe Buchungen – die Namen werden
- * über [BookingViewModel.enrichBookings] in eigenen Remember-States
- * aufgelöst, damit Anbieter- und Leistungsnamen in den Karten stehen.
+ * Der Screen startet das Laden selbst (LaunchedEffect) und erhält die Listen
+ * inkl. Anbieter-/Leistungsnamen direkt aus dem ViewModel (JOIN-Query im DAO,
+ * kein N+1).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,20 +77,15 @@ fun MyBookingsScreen(
 
     val upcomingBookings by viewModel.upcomingBookings.collectAsState()
     val pastBookings by viewModel.pastBookings.collectAsState()
+    val bookingsLoaded by viewModel.bookingsLoaded.collectAsState()
 
-    var showPast by remember { mutableStateOf(false) }
-    var upcomingItems by remember { mutableStateOf<List<BookingDisplayItem>?>(null) }
-    var pastItems by remember { mutableStateOf<List<BookingDisplayItem>?>(null) }
+    var showPast by rememberSaveable { mutableStateOf(false) }
 
-    // Namen je Liste auflösen (eigener State, damit nichts im Rendering passiert)
-    LaunchedEffect(upcomingBookings) {
-        upcomingItems = viewModel.enrichBookings(upcomingBookings)
-    }
-    LaunchedEffect(pastBookings) {
-        pastItems = viewModel.enrichBookings(pastBookings)
+    LaunchedEffect(Unit) {
+        viewModel.loadMyBookings()
     }
 
-    val visibleItems = if (showPast) pastItems else upcomingItems
+    val visibleItems = if (showPast) pastBookings else upcomingBookings
 
     val dateFormatter = remember {
         DateTimeFormatter.ofPattern("EEE, dd. MMM yyyy", Locale.GERMAN)
@@ -98,7 +94,7 @@ fun MyBookingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = "Meine Buchungen") }
+                title = { Text(text = stringResource(R.string.booking_my_title)) }
             )
         }
     ) { innerPadding ->
@@ -122,7 +118,7 @@ fun MyBookingsScreen(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Alle Buchungen sind Demo-Buchungen – nur lokal gespeichert.",
+                    text = stringResource(R.string.booking_my_demo_hint),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -136,7 +132,9 @@ fun MyBookingsScreen(
                 FilterChip(
                     selected = !showPast,
                     onClick = { showPast = false },
-                    label = { Text("Kommend (${upcomingBookings.size})") },
+                    label = {
+                        Text(stringResource(R.string.booking_my_filter_upcoming, upcomingBookings.size))
+                    },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                         selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -145,7 +143,9 @@ fun MyBookingsScreen(
                 FilterChip(
                     selected = showPast,
                     onClick = { showPast = true },
-                    label = { Text("Vergangen (${pastBookings.size})") },
+                    label = {
+                        Text(stringResource(R.string.booking_my_filter_past, pastBookings.size))
+                    },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                         selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -156,7 +156,7 @@ fun MyBookingsScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             when {
-                visibleItems == null -> {
+                !bookingsLoaded -> {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -167,7 +167,7 @@ fun MyBookingsScreen(
                         CircularProgressIndicator()
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "Buchungen werden geladen …",
+                            text = stringResource(R.string.booking_my_loading),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -175,10 +175,7 @@ fun MyBookingsScreen(
                 }
 
                 visibleItems.isEmpty() -> {
-                    EmptyState(
-                        isPast = showPast,
-                        onBookAgain = null
-                    )
+                    EmptyState(isPast = showPast)
                 }
 
                 else -> {
@@ -228,7 +225,8 @@ private fun BookingCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = item.providerName,
+                        text = item.providerName
+                            ?: stringResource(R.string.booking_unknown_provider),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold
                         ),
@@ -236,7 +234,8 @@ private fun BookingCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = item.serviceName ?: "Dienstleistung",
+                        text = item.serviceName
+                            ?: stringResource(R.string.booking_service_fallback),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -244,7 +243,7 @@ private fun BookingCard(
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                StatusChip(status = booking.status)
+                BookingStatusChip(status = booking.status)
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -281,7 +280,11 @@ private fun BookingCard(
             if (booking.numberOfPeople > 1) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "${booking.numberOfPeople} Personen",
+                    text = pluralStringResource(
+                        R.plurals.booking_participants,
+                        booking.numberOfPeople,
+                        booking.numberOfPeople
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -290,7 +293,7 @@ private fun BookingCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                DemoBadge()
+                BookingDemoBadge()
                 Spacer(modifier = Modifier.weight(1f))
                 TextButton(onClick = onRebook) {
                     Icon(
@@ -300,7 +303,7 @@ private fun BookingCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Erneut buchen",
+                        text = stringResource(R.string.booking_action_rebook),
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
@@ -309,64 +312,9 @@ private fun BookingCard(
     }
 }
 
-/** Status-Chip mit deutscher Beschriftung. */
-@Composable
-private fun StatusChip(status: BookingStatus) {
-    val label: String
-    val container = when (status) {
-        BookingStatus.CONFIRMED -> {
-            label = "Bestätigt"
-            MaterialTheme.colorScheme.primaryContainer
-        }
-
-        BookingStatus.PENDING -> {
-            label = "Ausstehend"
-            MaterialTheme.colorScheme.surfaceVariant
-        }
-
-        BookingStatus.CANCELLED -> {
-            label = "Storniert"
-            MaterialTheme.colorScheme.errorContainer
-        }
-
-        BookingStatus.COMPLETED -> {
-            label = "Abgeschlossen"
-            MaterialTheme.colorScheme.tertiaryContainer
-        }
-    }
-    val onContainer = when (status) {
-        BookingStatus.CONFIRMED -> MaterialTheme.colorScheme.onPrimaryContainer
-        BookingStatus.PENDING -> MaterialTheme.colorScheme.onSurfaceVariant
-        BookingStatus.CANCELLED -> MaterialTheme.colorScheme.onErrorContainer
-        BookingStatus.COMPLETED -> MaterialTheme.colorScheme.onTertiaryContainer
-    }
-
-    AssistChip(
-        onClick = {},
-        label = { Text(text = label) },
-        colors = AssistChipDefaults.assistChipColors(
-            containerColor = container,
-            labelColor = onContainer
-        )
-    )
-}
-
-/** Kleines „Demo-Buchung"-Badge. */
-@Composable
-private fun DemoBadge() {
-    AssistChip(
-        onClick = {},
-        label = { Text(text = "Demo-Buchung") },
-        colors = AssistChipDefaults.assistChipColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            labelColor = MaterialTheme.colorScheme.onTertiaryContainer
-        )
-    )
-}
-
 /** Leerezustand je Filter. */
 @Composable
-private fun EmptyState(isPast: Boolean, onBookAgain: (() -> Unit)?) {
+private fun EmptyState(isPast: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -382,27 +330,29 @@ private fun EmptyState(isPast: Boolean, onBookAgain: (() -> Unit)?) {
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = if (isPast) "Keine vergangenen Buchungen" else "Keine kommenden Buchungen",
+            text = stringResource(
+                if (isPast) {
+                    R.string.booking_my_empty_past_title
+                } else {
+                    R.string.booking_my_empty_upcoming_title
+                }
+            ),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = if (isPast) {
-                "Abgeschlossene und stornierte Demo-Buchungen erscheinen hier."
-            } else {
-                "Sobald Sie einen Demo-Termin buchen, finden Sie ihn hier."
-            },
+            text = stringResource(
+                if (isPast) {
+                    R.string.booking_my_empty_past_text
+                } else {
+                    R.string.booking_my_empty_upcoming_text
+                }
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        if (onBookAgain != null) {
-            Spacer(modifier = Modifier.height(16.dp))
-            TextButton(onClick = onBookAgain) {
-                Text(text = "Anbieter entdecken")
-            }
-        }
     }
 }
 

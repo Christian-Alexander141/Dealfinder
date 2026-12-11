@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -31,6 +32,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -43,12 +45,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dealfinder.di.AppModule
+import com.dealfinder.R
 import com.dealfinder.ui.components.CategoryChip
 import com.dealfinder.ui.components.ProviderCard
 import com.dealfinder.util.LocationHelper
@@ -91,10 +97,10 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     val appPreferences = AppModule.provideAppPreferences()
 
-    var activityQuery by remember { mutableStateOf("") }
-    var locationQuery by remember { mutableStateOf("") }
-    var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
-    var locationStatus by remember { mutableStateOf<String?>(null) }
+    var activityQuery by rememberSaveable { mutableStateOf("") }
+    var locationQuery by rememberSaveable { mutableStateOf("") }
+    var selectedCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var locationStatusRes by rememberSaveable { mutableStateOf<Int?>(null) }
 
     val searchState by providerViewModel.searchState.collectAsState()
     val categories by providerViewModel.categories.collectAsState(emptyList())
@@ -103,7 +109,7 @@ fun HomeScreen(
     val userLocation by providerViewModel.userLocation.collectAsState()
 
     // Empfehlungen: nach unabhängiger Bewertung sortiert (nur aktive Partner)
-    val recommendations = remember(searchState.items) {
+    val recommendations = remember(searchState, selectedCategoryId) {
         searchState.items
             .filter { it.provider.isActive && it.provider.isDealfinderPartner }
             .filter { selectedCategoryId == null || it.provider.categoryId == selectedCategoryId }
@@ -111,9 +117,7 @@ fun HomeScreen(
             .take(4)
     }
 
-    val activeOffers = remember(offers) {
-        offers.filter { it.validUntil.isAfter(Instant.now()) }.take(3)
-    }
+    val activeOffers by offerViewModel.activeOffers.collectAsState()
 
     // Standort nur auf expliziten Nutzerwunsch anfordern
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -126,13 +130,13 @@ fun HomeScreen(
                 val location: Location? = LocationHelper.getCurrentLocation(context)
                 if (location != null) {
                     appPreferences.setLastLocation(location.latitude, location.longitude)
-                    locationStatus = "Eigener Standort verwendet – Entfernungen werden berechnet."
+                    locationStatusRes = R.string.srch_location_status_active
                 } else {
-                    locationStatus = "Standort konnte nicht ermittelt werden. Bitte manuell eingeben."
+                    locationStatusRes = R.string.srch_location_status_failed
                 }
             }
         } else {
-            locationStatus = "Standortfreigabe abgelehnt – Sie können den Ort weiterhin manuell eingeben."
+            locationStatusRes = R.string.srch_location_status_denied
         }
     }
 
@@ -148,9 +152,9 @@ fun HomeScreen(
                 val location: Location? = LocationHelper.getCurrentLocation(context)
                 if (location != null) {
                     appPreferences.setLastLocation(location.latitude, location.longitude)
-                    locationStatus = "Eigener Standort verwendet – Entfernungen werden berechnet."
+                    locationStatusRes = R.string.srch_location_status_active
                 } else {
-                    locationStatus = "Standort konnte nicht ermittelt werden. Bitte manuell eingeben."
+                    locationStatusRes = R.string.srch_location_status_failed
                 }
             }
         } else {
@@ -168,6 +172,7 @@ fun HomeScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
+            .imePadding()
     ) {
         // --- Marke ---
         Box(
@@ -187,7 +192,7 @@ fun HomeScreen(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp)
             ) {
                 Text(
-                    text = "DEALFINDER",
+                    text = stringResource(R.string.srch_brand_name),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.6.sp
@@ -196,7 +201,7 @@ fun HomeScreen(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Finden. Vertrauen. Buchen.",
+                    text = stringResource(R.string.srch_home_tagline),
                     style = MaterialTheme.typography.headlineLarge,
                     color = Color.White
                 )
@@ -222,8 +227,8 @@ fun HomeScreen(
                 OutlinedTextField(
                     value = activityQuery,
                     onValueChange = { activityQuery = it },
-                    label = { Text("Aktivität oder Dienstleistung") },
-                    placeholder = { Text("z. B. Friseur, Restaurant, Yoga") },
+                    label = { Text(stringResource(R.string.srch_label_activity)) },
+                    placeholder = { Text(stringResource(R.string.srch_hint_activity)) },
                     leadingIcon = {
                         Icon(Icons.Default.Search, contentDescription = null)
                     },
@@ -238,8 +243,8 @@ fun HomeScreen(
                 OutlinedTextField(
                     value = locationQuery,
                     onValueChange = { locationQuery = it },
-                    label = { Text("Standort") },
-                    placeholder = { Text("PLZ oder Stadtteil") },
+                    label = { Text(stringResource(R.string.srch_label_location)) },
+                    placeholder = { Text(stringResource(R.string.srch_hint_location)) },
                     leadingIcon = {
                         Icon(Icons.Default.LocationOn, contentDescription = null)
                     },
@@ -258,10 +263,9 @@ fun HomeScreen(
                     TextButtonLocation(onClick = { requestLocation() })
                 }
 
-                if (locationStatus != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                if (locationStatusRes != null) {
                     Text(
-                        text = locationStatus!!,
+                        text = stringResource(locationStatusRes!!),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -293,7 +297,7 @@ fun HomeScreen(
                 ) {
                     Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Anbieter suchen")
+                    Text(stringResource(R.string.srch_action_search_providers))
                 }
             }
         }
@@ -320,13 +324,12 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Meine Favoriten",
+                        text = stringResource(R.string.srch_action_my_favorites),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onTertiaryContainer
                     )
                     Text(
-                        text = if (favoriteIds.isEmpty()) "Noch keine Favoriten gespeichert"
-                        else "${favoriteIds.size} gespeicherte Anbieter ansehen",
+                        text = pluralStringResource(R.plurals.srch_favorites_count, favoriteIds.size, favoriteIds.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onTertiaryContainer
                     )
@@ -340,7 +343,7 @@ fun HomeScreen(
         }
 
         // --- Kategorien ---
-        SectionTitle(title = "Kategorien")
+        SectionTitle(title = stringResource(R.string.srch_section_categories))
 
         Row(
             modifier = Modifier
@@ -367,10 +370,23 @@ fun HomeScreen(
         }
 
         // --- Empfehlungen ---
-        SectionTitle(title = "Empfehlungen")
+        SectionTitle(title = stringResource(R.string.srch_section_recommendations))
 
-        if (recommendations.isEmpty()) {
-            EmptyHint(text = "Noch keine Empfehlungen – Demodaten werden geladen.")
+        if (searchState.isLoading) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.srch_recommendations_loading),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else if (recommendations.isEmpty()) {
+            EmptyHint(text = stringResource(R.string.srch_recommendations_empty))
         } else {
             recommendations.forEach { item ->
                 ProviderCard(
@@ -395,17 +411,17 @@ fun HomeScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Aktuelle Sonderangebote",
+                text = stringResource(R.string.srch_section_offers),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface
             )
             OutlinedButton(onClick = onViewAllOffers) {
-                Text("Alle")
+                Text(stringResource(R.string.srch_action_all))
             }
         }
 
         if (activeOffers.isEmpty()) {
-            EmptyHint(text = "Zurzeit keine aktiven Demo-Angebote.")
+            EmptyHint(text = stringResource(R.string.srch_offers_empty))
         } else {
             activeOffers.forEach { offer ->
                 Card(
@@ -443,15 +459,13 @@ fun HomeScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Rabatt: ${offer.discountValue} · Gültig bis " +
-                                    offer.validUntil.atZone(ZoneId.systemDefault())
-                                        .format(DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.GERMAN)),
+                                text = stringResource(R.string.srch_offer_discount_valid, offer.discountValue, offer.validUntil.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.GERMAN))),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
                         Text(
-                            text = "Demo",
+                            text = stringResource(R.string.srch_demo_badge),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -463,8 +477,7 @@ fun HomeScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "Hinweis: Dies ist ein Prototyp mit vollständig fiktiven Demodaten. " +
-                "Bewertungen, Angebote und Buchungen sind Beispieldaten.",
+            text = stringResource(R.string.srch_home_demo_disclaimer),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
@@ -509,6 +522,6 @@ private fun TextButtonLocation(onClick: () -> Unit) {
             tint = MaterialTheme.colorScheme.primary
         )
         Spacer(modifier = Modifier.width(4.dp))
-        Text("Eigenen Standort verwenden", style = MaterialTheme.typography.labelMedium)
+        Text(text = stringResource(R.string.srch_action_use_own_location), style = MaterialTheme.typography.labelMedium)
     }
 }

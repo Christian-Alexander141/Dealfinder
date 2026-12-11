@@ -38,7 +38,7 @@ import com.dealfinder.data.models.VerifiedRating
         Category::class,
         SavedOffer::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(DealfinderTypeConverters::class)

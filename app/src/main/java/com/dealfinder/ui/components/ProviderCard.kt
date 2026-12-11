@@ -27,10 +27,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.dealfinder.R
 import com.dealfinder.data.models.Provider
 import com.dealfinder.ui.theme.DealfinderTheme
 
@@ -97,7 +101,7 @@ fun ProviderCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Star,
-                                contentDescription = "Bewertung",
+                                contentDescription = stringResource(R.string.srch_cd_rating),
                                 tint = MaterialTheme.colorScheme.secondary,
                                 modifier = Modifier.size(14.dp)
                             )
@@ -128,13 +132,23 @@ fun ProviderCard(
                 }
                 
                 // Favorite button
+                val favoriteStateLabel = stringResource(
+                    if (isFavorite) R.string.srch_sd_favorite_added
+                    else R.string.srch_sd_favorite_not_added
+                )
                 IconButton(
                     onClick = { onFavoriteClick(!isFavorite) },
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.semantics {
+                        stateDescription = favoriteStateLabel
+                    }
                 ) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = "Favorit",
+                        contentDescription = if (isFavorite) {
+                            stringResource(R.string.srch_cd_favorite_remove)
+                        } else {
+                            stringResource(R.string.srch_cd_favorite_add)
+                        },
                         tint = if (isFavorite) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -209,7 +223,7 @@ fun ProviderCard(
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = "Dealfinder Partner",
+                        text = stringResource(R.string.srch_badge_partner),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
@@ -224,7 +238,7 @@ fun ProviderCard(
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = "Sonderangebot",
+                            text = stringResource(R.string.srch_badge_offer),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )

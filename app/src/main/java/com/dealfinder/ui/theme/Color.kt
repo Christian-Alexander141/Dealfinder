@@ -21,7 +21,8 @@ val SurfaceVariant = Color(0xFFEAECF4)
 
 // Text colors
 val OnPrimary = Color(0xFFFFFFFF)
-val OnSecondary = Color(0xFFFFFFFF)
+// WCAG-kontrastreicher On-Ton für SecondaryOrange (0xFFF59E0B)
+val OnSecondary = Color(0xFF3F2D00)
 val OnSurface = Color(0xFF151A2D)
 val OnSurfaceVariant = Color(0xFF667085)
 
